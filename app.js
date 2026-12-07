@@ -132,15 +132,31 @@ async function loadMedia(type, id) {
     const sgEpisodesRes = await fetchAPI("sg", "/shows/" + id + "/episodes");
 
     const imdbMap = {};
+    const missingLookups = [];
+
     omdbSeasons.forEach(function (sData, idx) {
       const sNum = validSeasons[idx].season_number;
       (sData.Episodes || []).forEach(function (ep) {
         const val = parseFloat(ep.imdbRating);
+        const key = "s" + sNum + "_e" + ep.Episode;
         if (!isNaN(val)) {
-          imdbMap["s" + sNum + "_e" + ep.Episode] = val;
+          imdbMap[key] = val;
+        } else if (ep.imdbID && missingLookups.length < 25) {
+          missingLookups.push(
+            fetchAPI("omdb", "?i=" + ep.imdbID).then(function (epDetail) {
+              const directVal = parseFloat(epDetail.imdbRating);
+              if (!isNaN(directVal)) {
+                imdbMap[key] = directVal;
+              }
+            })
+          );
         }
       });
     });
+
+    if (missingLookups.length > 0) {
+      await Promise.all(missingLookups);
+    }
 
     const sgMap = {};
     let sgAttributionUrl = "https://seriesgraph.com";
