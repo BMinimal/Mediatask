@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mediatask — TV & Movie Rating Heatmaps</title>
+  <title>Mediatask — TV, Movie, & Anime</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://jsdelivr.net"></script>
 </head>
@@ -22,7 +22,7 @@
   <main class="container">
     <section id="welcomeView" class="welcome">
       <h1>Rate Every Show, Movie, & Anime</h1>
-      <p>Search any series or film above to view its rating, or switch to <strong>My Ratings</strong> to score episodes yourself and export your custom chart.</p>
+      <p>Search any series or film above to view its rating  across <strong>TMDB</strong>, <strong>IMDb</strong>, and <strong>Series Graph</strong>, or switch to <strong>My Ratings</strong> to score episodes yourself.</p>
       <div class="quick-picks">
         <span>Try:</span>
         <button class="pill" data-id="1396" data-type="tv">Breaking Bad</button>
@@ -34,7 +34,9 @@
     <section id="mediaView" class="hidden">
       <div class="controls-bar">
         <div class="mode-toggle">
-          <button id="modeTmdb" class="toggle-btn active">TMDB Ratings</button>
+          <button id="modeTmdb" class="toggle-btn active">TMDB</button>
+          <button id="modeImdb" class="toggle-btn">IMDb</button>
+          <button id="modeSg" class="toggle-btn">Series Graph</button>
           <button id="modeUser" class="toggle-btn">My Ratings</button>
         </div>
         <button id="exportBtn" class="export-btn">Download PNG</button>
@@ -57,7 +59,7 @@
         </div>
 
         <div id="heatmapContainer" class="heatmap-wrap"></div>
-        <div class="chart-footer">Generated with Mediatask • Data via TMDB</div>
+        <div id="chartFooter" class="chart-footer">Generated with Mediatask • Data via TMDB</div>
       </div>
     </section>
   </main>
@@ -75,7 +77,7 @@
   </div>
 
   <footer class="site-footer">
-    This product uses the TMDB API but is not endorsed or certified by TMDB.
+    This product uses the TMDB API but is not endorsed or certified by TMDB. Community ratings powered by <a href="https://seriesgraph.com" target="_blank" rel="noopener" style="color:#9ca3af">Series Graph</a>.
   </footer>
 
   <script src="app.js"></script>
