@@ -343,3 +343,55 @@ document.getElementById("exportBtn").onclick = async function () {
   link.href = canvas.toDataURL("image/png");
   link.click();
 };
+
+function renderPosterRow(containerId, items, mediaType) {
+  const row = document.getElementById(containerId);
+  if (!row) return;
+
+  const list = (items || []).slice(0, 15);
+  if (list.length === 0) {
+    row.innerHTML = '<div class="row-loading">No titles available.</div>';
+    return;
+  }
+
+  row.innerHTML = list.map(function (item) {
+    const title = item.name || item.title || "Untitled";
+    const year = (item.first_air_date || item.release_date || "").slice(0, 4);
+    const poster = item.poster_path ? IMG_URL + item.poster_path : "";
+    const score = item.vote_average ? Number(item.vote_average).toFixed(1) : "-";
+    const badgeColor = getScoreColor(item.vote_average) || "#9ca3af";
+
+    return (
+      '<div class="poster-card" data-id="' + item.id + '" data-type="' + mediaType + '">' +
+        '<div class="poster-img-wrap">' +
+          '<img src="' + poster + '" alt="" loading="lazy" />' +
+          '<span class="poster-badge" style="background:' + badgeColor + '">' + score + '</span>' +
+        '</div>' +
+        '<div class="poster-info">' +
+          '<div class="poster-title" title="' + title.replace(/"/g, "") + '">' + title + '</div>' +
+          '<div class="poster-year">' + (year || mediaType.toUpperCase()) + '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
+
+  row.querySelectorAll(".poster-card").forEach(function (card) {
+    card.addEventListener("click", function () {
+      loadMedia(card.dataset.type, card.dataset.id);
+    });
+  });
+}
+
+async function loadHomeRows() {
+  const [showsData, moviesData, animeData] = await Promise.all([
+    fetchAPI("tmdb", "/tv/top_rated?language=en-US&page=1"),
+    fetchAPI("tmdb", "/movie/top_rated?language=en-US&page=1"),
+    fetchAPI("tmdb", "/discover/tv?with_genres=16&with_original_language=ja&sort_by=vote_average.desc&vote_count.gte=500&page=1")
+  ]);
+
+  renderPosterRow("rowShows", showsData.results, "tv");
+  renderPosterRow("rowMovies", moviesData.results, "movie");
+  renderPosterRow("rowAnime", animeData.results, "tv");
+}
+
+loadHomeRows();
