@@ -243,9 +243,9 @@ function renderHeatmap() {
     return;
   }
 
-  let html = '<div class="heatmap-grid">';
+    let html = '<div class="heatmap-grid">';
   currentMedia.seasons.forEach(function (season) {
-    html += '<div class="season-col"><div class="season-head">S' + season.season_number + '</div>';
+    html += '<div class="season-row"><div class="season-head">S' + season.season_number + '</div>';
     (season.episodes || []).forEach(function (ep) {
       const seKey = "s" + season.season_number + "_e" + ep.episode_number;
       const rKey = "tv_" + currentMedia.id + "_" + seKey;
