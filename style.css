@@ -169,11 +169,28 @@ body {
 .leg i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 
 .heatmap-wrap { overflow-x: auto; padding-bottom: 8px; }
-.heatmap-grid { display: flex; gap: 8px; }
-.season-col { display: flex; flex-direction: column; gap: 6px; min-width: 54px; }
-.season-head { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+.heatmap-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.season-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.season-head {
+  min-width: 44px;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+}
 
 .ep-cell {
+  width: 52px;
+  min-width: 52px;
   height: 40px;
   border-radius: 6px;
   display: flex;
@@ -186,6 +203,7 @@ body {
   cursor: pointer;
   transition: transform 0.12s ease;
   user-select: none;
+  flex-shrink: 0;
 }
 .ep-cell:hover { transform: scale(1.07); }
 .ep-cell small { font-size: 0.62rem; font-weight: 600; opacity: 0.75; }
