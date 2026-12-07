@@ -252,7 +252,7 @@ function renderHeatmap() {
 
       let score = null;
       if (viewMode === "tmdb") score = ep.vote_average;
-      else if (viewMode === "imdb") score = currentMedia.imdbMap[seKey];
+      else if (viewMode === "imdb") score = currentMedia.imdbMap[seKey] || ep.vote_average;
       else if (viewMode === "sg") score = currentMedia.sgMap[seKey];
       else score = userRatings[rKey];
 
