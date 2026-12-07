@@ -21,13 +21,36 @@
 
   <main class="container">
     <section id="welcomeView" class="welcome">
-      <h1>Rate Every Show, Movie, & Anime</h1>
-      <p>Search any series or film above to view its rating across <strong>TMDB</strong>, <strong>IMDb</strong>, and <strong>Series Graph</strong>, or switch to <strong>My Ratings</strong> to score episodes yourself.</p>
-      <div class="quick-picks">
-        <span>Try:</span>
-        <button class="pill" data-id="1396" data-type="tv">Breaking Bad</button>
-        <button class="pill" data-id="94605" data-type="tv">Arcane</button>
-        <button class="pill" data-id="27205" data-type="movie">Inception</button>
+      <div class="hero-block">
+        <h1>Rate Every Show, Movie, & Anime</h1>
+        <p>Search any title above or pick one below to compare <strong>TMDB</strong>, <strong>IMDb</strong>, and <strong>Series Graph</strong> scores—or switch to <strong>My Ratings</strong> to score episodes yourself.</p>
+      </div>
+
+      <div class="shelf">
+        <div class="shelf-head">
+          <h2>Top Shows & Series</h2>
+        </div>
+        <div id="rowShows" class="poster-row">
+          <div class="row-loading">Loading top shows...</div>
+        </div>
+      </div>
+
+      <div class="shelf">
+        <div class="shelf-head">
+          <h2>Top Movies</h2>
+        </div>
+        <div id="rowMovies" class="poster-row">
+          <div class="row-loading">Loading top movies...</div>
+        </div>
+      </div>
+
+      <div class="shelf">
+        <div class="shelf-head">
+          <h2>Top Anime</h2>
+        </div>
+        <div id="rowAnime" class="poster-row">
+          <div class="row-loading">Loading top anime...</div>
+        </div>
       </div>
     </section>
 
