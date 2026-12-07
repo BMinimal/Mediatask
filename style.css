@@ -247,4 +247,91 @@ body {
   color: var(--muted);
   border-top: 1px solid var(--border);
 }
+
+.hero-block {
+  text-align: center;
+  padding: 20px 10px 34px;
+}
+.hero-block h1 { font-size: 2.1rem; margin: 0 0 10px; }
+.hero-block p { color: var(--muted); max-width: 560px; margin: 0 auto; line-height: 1.5; }
+
+.shelf {
+  margin-bottom: 34px;
+  text-align: left;
+}
+.shelf-head h2 {
+  font-size: 1.2rem;
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+
+.poster-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 145px;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.poster-row::-webkit-scrollbar { height: 6px; }
+.poster-row::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+.poster-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+}
+.poster-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+}
+.poster-img-wrap {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: #1a1f2c;
+}
+.poster-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.poster-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0b0d12;
+  background: #34d399;
+}
+.poster-info {
+  padding: 9px 10px;
+}
+.poster-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.poster-year {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.row-loading {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .hidden { display: none !important; }
