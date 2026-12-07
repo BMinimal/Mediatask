@@ -4,5 +4,80 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask — TV & Movie Rating Heatmaps</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://jsdelivr.net"></script>
 </head>
+<body>
+  <header class="navbar">
+    <div class="brand" id="homeBtn">
+      <span class="brand-dot"></span>
+      <span>Mediatask</span>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search any TV show or movie..." autocomplete="off" />
+      <div id="searchResults" class="search-dropdown hidden"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="welcomeView" class="welcome">
+      <h1>Rate Every Show, Movie, & Anime</h1>
+      <p>Search any series or film above to view its rating, or switch to <strong>My Ratings</strong> to score episodes yourself and export your custom chart.</p>
+      <div class="quick-picks">
+        <span>Try:</span>
+        <button class="pill" data-id="1396" data-type="tv">Breaking Bad</button>
+        <button class="pill" data-id="94605" data-type="tv">Arcane</button>
+        <button class="pill" data-id="27205" data-type="movie">Inception</button>
+      </div>
+    </section>
+
+    <section id="mediaView" class="hidden">
+      <div class="controls-bar">
+        <div class="mode-toggle">
+          <button id="modeTmdb" class="toggle-btn active">TMDB Ratings</button>
+          <button id="modeUser" class="toggle-btn">My Ratings</button>
+        </div>
+        <button id="exportBtn" class="export-btn">Download PNG</button>
+      </div>
+
+      <div id="exportArea" class="chart-card">
+        <div class="media-header">
+          <img id="mediaPoster" src="" alt="Poster" />
+          <div class="media-meta">
+            <h2 id="mediaTitle"></h2>
+            <p id="mediaSub"></p>
+            <div class="legend">
+              <span class="leg"><i style="background:#10b981"></i>9.0+ Peak</span>
+              <span class="leg"><i style="background:#34d399"></i>8.0–8.9 Great</span>
+              <span class="leg"><i style="background:#fbbf24"></i>7.0–7.9 Good</span>
+              <span class="leg"><i style="background:#f97316"></i>6.0–6.9 Mid</span>
+              <span class="leg"><i style="background:#ef4444"></i>&lt;6.0 Low</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="heatmapContainer" class="heatmap-wrap"></div>
+        <div class="chart-footer">Generated with Mediatask • Data via TMDB</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="rateModal" class="modal hidden">
+    <div class="modal-box">
+      <h3 id="modalEpTitle">Rate Episode</h3>
+      <p id="modalEpOverview" class="modal-desc"></p>
+      <div class="score-grid" id="scoreButtons"></div>
+      <div class="modal-actions">
+        <button id="clearRatingBtn" class="btn-secondary">Clear Rating</button>
+        <button id="closeModalBtn" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    This product uses the TMDB API but is not endorsed or certified by TMDB.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
 </html>
