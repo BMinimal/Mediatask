@@ -315,25 +315,17 @@ document.getElementById("homeBtn")?.addEventListener("click", function () {
   document.getElementById("welcomeView").classList.remove("hidden");
 });
 
-const seasonSelect = document.getElementById("seasonSelect");
-const seasonPickerWrap = seasonSelect?.closest(".season-picker");
-
-function populateSeasonDropdown(seasons) {
-  if (!seasonSelect) return;
-  seasonSelect.innerHTML = (seasons || [])
-    .map(s => `<option value="${s.season_number}">Season ${s.season_number}</option>`)
-    .join("");
-  if (seasons?.length) {
-    seasonSelect.value = String(seasons[0].season_number);
-  }
+function attachSeasonSelectListener() {
+  const selectEl = document.getElementById("seasonSelect");
+  selectEl?.addEventListener("change", () => {
+    if (!currentMedia || currentMedia.type !== "tv") return;
+    currentMedia.selectedSeason = Number(selectEl.value);
+    renderHeatmap();
+    document
+      .querySelector(".season-list-header")
+      ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
 }
-
-seasonSelect?.addEventListener("change", () => {
-  if (!currentMedia || currentMedia.type !== "tv") return;
-  currentMedia.selectedSeason = Number(seasonSelect.value);
-  renderHeatmap();
-  document.getElementById("heatmapContainer")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-});
 
 async function loadMedia(type, id) {
   document.getElementById("welcomeView").classList.add("hidden");
@@ -351,7 +343,6 @@ async function loadMedia(type, id) {
   if (type === "movie") {
     const year = (details.release_date || "").slice(0, 4);
     document.getElementById("mediaSub").textContent = "Movie - " + year;
-    seasonPickerWrap?.classList.add("hidden");
     const omdbMovie = imdbId ? await fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId)) : {};
     const imdbScore = omdbMovie && omdbMovie.imdbRating && omdbMovie.imdbRating !== "N/A"
       ? parseFloat(omdbMovie.imdbRating)
@@ -432,7 +423,6 @@ async function loadMedia(type, id) {
     const firstSeasonNum = seasonsData[0]?.season_number || 1;
     document.getElementById("mediaSub").textContent =
       seasonsData.length + " Seasons - Pick a season and click any episode to rate";
-    seasonPickerWrap?.classList.remove("hidden");
     currentMedia = {
       type: "tv",
       id,
@@ -443,7 +433,6 @@ async function loadMedia(type, id) {
       sgMap,
       sgAttributionUrl
     };
-    populateSeasonDropdown(seasonsData);
   }
   renderHeatmap();
 }
@@ -522,6 +511,13 @@ function renderHeatmap() {
   }
 
   const episodes = activeSeason.episodes || [];
+  const seasonOptionsHtml = currentMedia.seasons
+    .map(s => {
+      const isSelected = Number(s.season_number) === Number(activeSeason.season_number);
+      return `<option value="${s.season_number}"${isSelected ? " selected" : ""}>Season ${s.season_number}</option>`;
+    })
+    .join("");
+
   const rowsHtml = episodes
     .map(ep => {
       const sNum = activeSeason.season_number;
@@ -564,10 +560,15 @@ function renderHeatmap() {
 
   container.innerHTML =
     `<div class="season-list-header">` +
-      `<h3>Season ${activeSeason.season_number}</h3>` +
+      `<div class="season-heading-control">` +
+        `<label for="seasonSelect" class="sr-only">Choose season</label>` +
+        `<select id="seasonSelect" class="season-heading-select" aria-label="Choose season">${seasonOptionsHtml}</select>` +
+      `</div>` +
       `<span>${episodes.length} Episodes</span>` +
     `</div>` +
     `<div class="ep-list">${rowsHtml}</div>`;
+
+  attachSeasonSelectListener();
 
   const openEpFromRow = row => {
     const sNum = Number(row.dataset.season);
