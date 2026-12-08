@@ -95,7 +95,7 @@ function updateAuthUI() {
     openSignInBtn.classList.add("hidden");
     openSignUpBtn.classList.add("hidden");
     userProfile.classList.remove("hidden");
-    
+
     const displayName = (userProfileData && userProfileData.username) ? userProfileData.username : currentUser.email;
     userDisplay.textContent = displayName;
 
@@ -115,14 +115,14 @@ function updateAuthUI() {
 async function fetchCloudRatings() {
   if (!sbClient || !currentUser) return;
   const { data, error } = await sbClient
-    .from('user_ratings')
-    .select('media_key, score')
-    .eq('user_id', currentUser.id);
+    .from("user_ratings")
+    .select("media_key, score")
+    .eq("user_id", currentUser.id);
 
   if (!error && data) {
     cloudRatings = {};
     data.forEach(row => {
-      cloudRatings[row.media_key] = row.score;
+      cloudRatings[row.media_key] = Number(row.score);
     });
   }
 }
@@ -142,15 +142,15 @@ async function saveUserRating(key, score) {
   if (sbClient && currentUser) {
     if (score === null) {
       delete cloudRatings[key];
-      await sbClient.from('user_ratings').delete().match({ user_id: currentUser.id, media_key: key });
+      await sbClient.from("user_ratings").delete().match({ user_id: currentUser.id, media_key: key });
     } else {
       cloudRatings[key] = score;
-      await sbClient.from('user_ratings').upsert({
+      await sbClient.from("user_ratings").upsert({
         user_id: currentUser.id,
         media_key: key,
         score: score,
-        updated_at: new Date()
-      }, { onConflict: 'user_id,media_key' });
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,media_key" });
     }
   } else {
     const data = getUserRatings();
@@ -216,7 +216,7 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
 
   if (data?.user) {
     await sbClient.from("profiles").upsert({
-      id: data.user.id, username, avatar_url: null, updated_at: new Date()
+      id: data.user.id, username, avatar_url: null, updated_at: new Date().toISOString()
     });
   }
 
@@ -238,9 +238,9 @@ document.getElementById("googleLoginBtn")?.addEventListener("click", async () =>
     alert("Supabase is not configured (config.js missing). Running in guest mode.");
     return;
   }
-  await sbClient.auth.signInWithOAuth({ 
-    provider: 'google', 
-    options: { redirectTo: window.location.origin + window.location.pathname } 
+  await sbClient.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
   });
 });
 
@@ -249,9 +249,9 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
     alert("Supabase is not configured (config.js missing). Running in guest mode.");
     return;
   }
-  await sbClient.auth.signInWithOAuth({ 
-    provider: 'apple', 
-    options: { redirectTo: window.location.origin + window.location.pathname } 
+  await sbClient.auth.signInWithOAuth({
+    provider: "apple",
+    options: { redirectTo: window.location.origin + window.location.pathname }
   });
 });
 
@@ -403,13 +403,21 @@ function updateFooterAttribution() {
 function renderHeatmap() {
   const container = document.getElementById("heatmapContainer");
   if (!container || !currentMedia) return;
-  
+
   const userRatings = getUserRatings();
   updateFooterAttribution();
 
   if (currentMedia.type === "movie") {
     const rKey = "movie_" + currentMedia.id;
-    let score = viewMode === "tmdb" ? currentMedia.details.vote_average : (viewMode === "imdb" ? currentMedia.imdbScore : userRatings[rKey]);
+    let score = null;
+    if (viewMode === "tmdb") {
+      score = currentMedia.details.vote_average;
+    } else if (viewMode === "imdb") {
+      score = currentMedia.imdbScore;
+    } else if (viewMode === "user") {
+      score = userRatings[rKey];
+    }
+
     let label = viewMode === "tmdb" ? "TMDB Score" : (viewMode === "imdb" ? "IMDb Score" : "Your Rating");
     const color = getScoreColor(score);
 
@@ -427,7 +435,17 @@ function renderHeatmap() {
     (season.episodes || []).forEach(ep => {
       const seKey = "s" + season.season_number + "_e" + ep.episode_number;
       const rKey = "tv_" + currentMedia.id + "_" + seKey;
-      let score = viewMode === "tmdb" ? ep.vote_average : (viewMode === "sg" ? currentMedia.sgMap[seKey] : userRatings[rKey]);
+      let score = null;
+      if (viewMode === "tmdb") {
+        score = ep.vote_average;
+      } else if (viewMode === "imdb") {
+        score = currentMedia.imdbMap?.[seKey];
+      } else if (viewMode === "sg") {
+        score = currentMedia.sgMap?.[seKey];
+      } else if (viewMode === "user") {
+        score = userRatings[rKey];
+      }
+
       const color = getScoreColor(score);
       const display = score && score > 0 ? Number(score).toFixed(1) : "-";
 
@@ -466,6 +484,9 @@ document.getElementById("modeUser")?.addEventListener("click", () => setMode("us
 
 const rateModal = document.getElementById("rateModal");
 const scoreButtons = document.getElementById("scoreButtons");
+const customScoreInput = document.getElementById("customScoreInput");
+const saveCustomScoreBtn = document.getElementById("saveCustomScoreBtn");
+
 if (scoreButtons) {
   for (let i = 1; i <= 10; i++) {
     const btn = document.createElement("button");
@@ -480,15 +501,37 @@ if (scoreButtons) {
   }
 }
 
+saveCustomScoreBtn?.addEventListener("click", async () => {
+  if (!customScoreInput) return;
+  const rawVal = parseFloat(customScoreInput.value);
+
+  if (Number.isNaN(rawVal) || rawVal < 0.1 || rawVal > 10) {
+    alert("Please enter a valid rating between 0.1 and 10.");
+    return;
+  }
+
+  const roundedScore = Math.round(rawVal * 100) / 100;
+  await saveUserRating(activeRateKey, roundedScore);
+  setMode("user");
+  rateModal?.classList.add("hidden");
+});
+
 function openRateModal(key, title, overview) {
   activeRateKey = key;
   const modalEpTitle = document.getElementById("modalEpTitle");
   const modalEpOverview = document.getElementById("modalEpOverview");
   if (modalEpTitle) modalEpTitle.textContent = title;
   if (modalEpOverview) modalEpOverview.textContent = overview;
-  
+
   const current = getUserRatings()[key];
-  scoreButtons?.querySelectorAll(".score-btn").forEach(b => b.classList.toggle("selected", Number(b.textContent) === current));
+  scoreButtons?.querySelectorAll(".score-btn").forEach(b => {
+    b.classList.toggle("selected", Number(b.textContent) === current);
+  });
+
+  if (customScoreInput) {
+    customScoreInput.value = current !== undefined && current !== null ? current : "";
+  }
+
   rateModal?.classList.remove("hidden");
 }
 
