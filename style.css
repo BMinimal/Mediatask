@@ -1,11 +1,11 @@
 :root {
-  --bg: #0b0d12;
-  --surface: #141821;
-  --surface-hover: #1d2330;
-  --border: #252c3d;
+  --bg: #141414;
+  --surface: #1d1d1d;
+  --surface-hover: #1d1d1d;
+  --border: #292929;
   --text: #f3f4f6;
   --muted: #9ca3af;
-  --accent: #6366f1;
+  --accent: #888888;
 }
 
 * { box-sizing: border-box; }
@@ -55,7 +55,7 @@ body {
 #searchInput {
   width: 100%;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
@@ -70,7 +70,7 @@ body {
   right: 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 12px 30px rgba(0,0,0,0.5);
   z-index: 30;
