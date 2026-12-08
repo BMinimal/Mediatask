@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -114,6 +114,52 @@
         <div id="chartFooter"></div>
       </div>
     </section>
+    
+    <section id="profileView" class="hidden">
+      <div class="profile-page-card">
+        <div class="profile-page-top">
+          <button type="button" id="backFromProfileBtn" class="btn-secondary">← Back to Home</button>
+          <div class="profile-page-actions">
+            <button type="button" id="copyProfileUrlBtn" class="btn-secondary">Copy Link</button>
+            <button type="button" id="editOwnProfileBtn" class="btn hidden">Edit Profile</button>
+          </div>
+        </div>
+
+        <div class="profile-banner">
+          <img id="profilePageAvatar" src="" alt="" class="profile-page-avatar hidden" />
+          <div id="profilePageAvatarFallback" class="profile-page-avatar-fallback">?</div>
+          <div class="profile-banner-meta">
+            <h1 id="profilePageUsername">Loading profile...</h1>
+            <p id="profilePageUrlText" class="profile-url-caption"></p>
+            <div class="profile-stats-row">
+              <div class="profile-stat">
+                <strong id="profileStatRatings">0</strong>
+                <span>Ratings</span>
+              </div>
+              <div class="profile-stat">
+                <strong id="profileStatFriends">0</strong>
+                <span>Friends</span>
+              </div>
+              <div class="profile-stat">
+                <strong id="profileStatFollowing">0</strong>
+                <span>Following</span>
+              </div>
+              <div class="profile-stat">
+                <strong id="profileStatFollowers">0</strong>
+                <span>Followers</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-ratings-section">
+          <h2>Saved Ratings</h2>
+          <div id="profileRatingsList" class="profile-ratings-list">
+            <p class="friends-empty">Loading ratings...</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="rateModal" class="modal hidden">
@@ -196,7 +242,6 @@
     </div>
   </div>
 
-  <!-- Friends / Following / Followers Modal -->
   <div id="friendsModal" class="modal hidden">
     <div class="modal-card social-modal-card">
       <div class="social-header">
@@ -243,6 +288,7 @@
     </div>
   </div>
 
+  <!-- Settings Modal -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-card">
       <h3>Settings</h3>
@@ -265,6 +311,20 @@
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script>
+    (function () {
+      var saved = sessionStorage.getItem("mediatask_redirect");
+      if (saved) {
+        sessionStorage.removeItem("mediatask_redirect");
+        try {
+          var parsed = new URL(saved, window.location.origin);
+          if (parsed.origin === window.location.origin) {
+            window.history.replaceState(null, "", parsed.pathname + parsed.search + parsed.hash);
+          }
+        } catch (_e) {}
+      }
+    })();
+  </script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
