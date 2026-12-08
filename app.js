@@ -324,7 +324,7 @@ async function loadMedia(type, id) {
   const details = await fetchAPI("tmdb", "/" + type + "/" + id);
   const extIds = await fetchAPI("tmdb", "/" + type + "/" + id + "/external_ids");
   const imdbId = extIds.imdb_id || details.imdb_id || null;
-  
+
   document.getElementById("mediaTitle").textContent = details.name || details.title;
   document.getElementById("mediaPoster").src = details.poster_path ? IMG_URL + details.poster_path : "";
 
@@ -332,18 +332,34 @@ async function loadMedia(type, id) {
     const year = (details.release_date || "").slice(0, 4);
     document.getElementById("mediaSub").textContent = "Movie - " + year;
     const omdbMovie = imdbId ? await fetchAPI("omdb", "?i=" + imdbId) : {};
-    const imdbScore = omdbMovie && omdbMovie.imdbRating && omdbMovie.imdbRating !== "N/A" ? parseFloat(omdbMovie.imdbRating) : null;
+    const imdbScore = omdbMovie && omdbMovie.imdbRating && omdbMovie.imdbRating !== "N/A"
+      ? parseFloat(omdbMovie.imdbRating)
+      : null;
     currentMedia = { type: "movie", id, details, imdbScore };
   } else {
     const validSeasons = (details.seasons || []).filter(s => s.season_number > 0);
-    const seasonsData = await Promise.all(validSeasons.map(s => fetchAPI("tmdb", "/tv/" + id + "/season/" + s.season_number)));
-    const sgEpisodesRes = await fetchAPI("sg", "/shows/" + id + "/episodes");
+    const seasonsData = await Promise.all(
+      validSeasons.map(s => fetchAPI("tmdb", "/tv/" + id + "/season/" + s.season_number))
+    );
+
+    const [sgEpisodesRes, omdbSeasonsRes] = await Promise.all([
+      fetchAPI("sg", "/shows/" + id + "/episodes"),
+      imdbId
+        ? Promise.all(
+            validSeasons.map(s =>
+              fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId) + "&Season=" + s.season_number)
+            )
+          )
+        : Promise.resolve([])
+    ]);
 
     const sgMap = {};
     let sgAttributionUrl = "https://seriesgraph.com";
     if (sgEpisodesRes?.attribution?.url) sgAttributionUrl = sgEpisodesRes.attribution.url;
-    const sgList = Array.isArray(sgEpisodesRes) ? sgEpisodesRes : (sgEpisodesRes.episodes || sgEpisodesRes.data || []);
-    
+    const sgList = Array.isArray(sgEpisodesRes)
+      ? sgEpisodesRes
+      : (sgEpisodesRes.episodes || sgEpisodesRes.data || []);
+
     sgList.forEach(ep => {
       const sNum = ep.season_number || ep.season;
       const eNum = ep.episode_number || ep.episode;
@@ -351,8 +367,20 @@ async function loadMedia(type, id) {
       if (sNum && eNum && !isNaN(val) && val > 0) sgMap["s" + sNum + "_e" + eNum] = val;
     });
 
+    const imdbMap = {};
+    omdbSeasonsRes.forEach((seasonRes, idx) => {
+      const sNum = validSeasons[idx]?.season_number;
+      (seasonRes?.Episodes || []).forEach(ep => {
+        const eNum = parseInt(ep.Episode, 10);
+        const val = parseFloat(ep.imdbRating);
+        if (sNum && eNum && !isNaN(val) && val > 0) {
+          imdbMap["s" + sNum + "_e" + eNum] = val;
+        }
+      });
+    });
+
     document.getElementById("mediaSub").textContent = validSeasons.length + " Seasons - Click any episode to rate";
-    currentMedia = { type: "tv", id, details, seasons: seasonsData, imdbMap: {}, sgMap, sgAttributionUrl };
+    currentMedia = { type: "tv", id, details, seasons: seasonsData, imdbMap, sgMap, sgAttributionUrl };
   }
   renderHeatmap();
 }
