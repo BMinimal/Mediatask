@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Redirecting...</title>
+  <script>
+    (function () {
+      var l = window.location;
+      var path = l.pathname;
+      var basePath = path.startsWith("/Mediatask/") ? "/Mediatask/" : "/";
+      sessionStorage.setItem(
+        "mediatask_redirect",
+        path + l.search + l.hash
+      );
+      l.replace(l.origin + basePath);
+    })();
+  </script>
+</head>
+<body></body>
+</html>
