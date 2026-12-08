@@ -1,5 +1,7 @@
 const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
+const FRIENDS_STORAGE_KEY = "mediatask_friends";
+const SETTINGS_STORAGE_KEY = "mediatask_settings";
 
 let sbClient = null;
 if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.URL && window.SUPABASE_CONFIG.ANON_KEY) {
@@ -18,6 +20,34 @@ let currentMedia = null;
 let viewMode = "tmdb";
 let activeRateKey = null;
 
+let activeSocialTab = "friends";
+let socialState = {
+  profilesById: {},
+  friendships: [],
+  followingIds: [],
+  followerIds: []
+};
+
+function getAppSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || "{}");
+  } catch (_e) {
+    return {};
+  }
+}
+
+function applyAppSettings() {
+  const settings = getAppSettings();
+  const compactToggle = document.getElementById("compactOverviewToggle");
+  const defaultSourceSelect = document.getElementById("defaultSourceSelect");
+
+  document.body.classList.toggle("compact-overviews", Boolean(settings.compactOverviews));
+  if (compactToggle) compactToggle.checked = Boolean(settings.compactOverviews);
+  if (defaultSourceSelect && settings.defaultSource) {
+    defaultSourceSelect.value = settings.defaultSource;
+  }
+}
+
 async function initAuth() {
   if (!sbClient) return;
   const { data: { session } } = await sbClient.auth.getSession();
@@ -26,6 +56,7 @@ async function initAuth() {
     await fetchUserProfile();
     updateAuthUI();
     await fetchCloudRatings();
+    await refreshSocialData();
   }
 
   sbClient.auth.onAuthStateChange(async (_event, session) => {
@@ -33,9 +64,12 @@ async function initAuth() {
     if (currentUser) {
       await fetchUserProfile();
       await fetchCloudRatings();
+      await refreshSocialData();
     } else {
       userProfileData = null;
       cloudRatings = {};
+      socialState = { profilesById: {}, friendships: [], followingIds: [], followerIds: [] };
+      renderSocialPanels();
     }
     updateAuthUI();
     renderHeatmap();
@@ -163,6 +197,413 @@ async function saveUserRating(key, score) {
   }
 }
 
+const profileMenuBtn = document.getElementById("profileMenuBtn");
+const profileDropdown = document.getElementById("profileDropdown");
+const profileModal = document.getElementById("profileModal");
+const friendsModal = document.getElementById("friendsModal");
+const settingsModal = document.getElementById("settingsModal");
+
+function closeProfileDropdown() {
+  if (!profileDropdown || !profileMenuBtn) return;
+  profileDropdown.classList.add("hidden");
+  profileMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+profileMenuBtn?.addEventListener("click", event => {
+  event.stopPropagation();
+  if (!profileDropdown) return;
+  const isOpen = !profileDropdown.classList.contains("hidden");
+  if (isOpen) {
+    closeProfileDropdown();
+  } else {
+    profileDropdown.classList.remove("hidden");
+    profileMenuBtn.setAttribute("aria-expanded", "true");
+  }
+});
+
+document.addEventListener("click", event => {
+  if (!profileDropdown || profileDropdown.classList.contains("hidden")) return;
+  if (!event.target.closest(".profile-menu-wrap")) {
+    closeProfileDropdown();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeProfileDropdown();
+    profileModal?.classList.add("hidden");
+    friendsModal?.classList.add("hidden");
+    settingsModal?.classList.add("hidden");
+  }
+});
+
+document.getElementById("menuProfileBtn")?.addEventListener("click", () => {
+  closeProfileDropdown();
+  const usernameInput = document.getElementById("profileUsernameInput");
+  const avatarInput = document.getElementById("profileAvatarInput");
+  const emailText = document.getElementById("profileEmailText");
+
+  if (emailText) {
+    emailText.textContent = currentUser?.email ? `Signed in as ${currentUser.email}` : "Guest session";
+  }
+  if (usernameInput) {
+    usernameInput.value = userProfileData?.username || "";
+  }
+  if (avatarInput) {
+    avatarInput.value = userProfileData?.avatar_url || "";
+  }
+  profileModal?.classList.remove("hidden");
+});
+
+document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
+  const newUsername = document.getElementById("profileUsernameInput")?.value.trim() || "";
+  const newAvatar = document.getElementById("profileAvatarInput")?.value.trim() || null;
+
+  userProfileData = {
+    username: newUsername || currentUser?.email || "User",
+    avatar_url: newAvatar
+  };
+  updateAuthUI();
+
+  if (sbClient && currentUser) {
+    const { error } = await sbClient.from("profiles").upsert({
+      id: currentUser.id,
+      username: userProfileData.username,
+      avatar_url: userProfileData.avatar_url,
+      updated_at: new Date().toISOString()
+    });
+    if (error) {
+      alert("Could not save profile: " + error.message);
+      return;
+    }
+  }
+  profileModal?.classList.add("hidden");
+});
+
+document.getElementById("closeProfileModalBtn")?.addEventListener("click", () => {
+  profileModal?.classList.add("hidden");
+});
+
+// Friends / Following / Followers (middle)
+function setSocialStatus(msg, isError = false) {
+  const el = document.getElementById("socialStatusMsg");
+  if (!el) return;
+  if (!msg) {
+    el.textContent = "";
+    el.classList.add("hidden");
+    return;
+  }
+  el.textContent = msg;
+  el.classList.toggle("is-error", isError);
+  el.classList.remove("hidden");
+}
+
+function setSocialTab(tab) {
+  activeSocialTab = tab;
+  document.getElementById("socialTabFriends")?.classList.toggle("active", tab === "friends");
+  document.getElementById("socialTabFollowing")?.classList.toggle("active", tab === "following");
+  document.getElementById("socialTabFollowers")?.classList.toggle("active", tab === "followers");
+
+  document.getElementById("socialPanelFriends")?.classList.toggle("hidden", tab !== "friends");
+  document.getElementById("socialPanelFollowing")?.classList.toggle("hidden", tab !== "following");
+  document.getElementById("socialPanelFollowers")?.classList.toggle("hidden", tab !== "followers");
+}
+
+async function resolveTargetUserId(rawInput) {
+  const trimmed = (rawInput || "").trim();
+  if (!trimmed || !sbClient) return null;
+
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (uuidRegex.test(trimmed)) {
+    const { data } = await sbClient
+      .from("profiles")
+      .select("id, username, avatar_url")
+      .eq("id", trimmed)
+      .maybeSingle();
+    if (data) {
+      socialState.profilesById[data.id] = data;
+      return data.id;
+    }
+    return trimmed;
+  }
+
+  const { data, error } = await sbClient.rpc("find_profile_by_username", {
+    target_username: trimmed
+  });
+  if (!error && Array.isArray(data) && data[0]?.id) {
+    socialState.profilesById[data[0].id] = data[0];
+    return data[0].id;
+  }
+  return null;
+}
+
+async function loadProfilesMap(userIds) {
+  const uniqueIds = [...new Set((userIds || []).filter(Boolean))];
+  if (!sbClient || uniqueIds.length === 0) return;
+
+  const { data, error } = await sbClient
+    .from("profiles")
+    .select("id, username, avatar_url")
+    .in("id", uniqueIds);
+
+  if (!error && Array.isArray(data)) {
+    data.forEach(p => {
+      socialState.profilesById[p.id] = p;
+    });
+  }
+}
+
+function getUserLabel(userId) {
+  const prof = socialState.profilesById[userId];
+  return prof?.username || userId.slice(0, 8) + "...";
+}
+
+async function refreshSocialData() {
+  if (!sbClient || !currentUser) {
+    socialState = { profilesById: {}, friendships: [], followingIds: [], followerIds: [] };
+    renderSocialPanels();
+    return;
+  }
+
+  const uid = currentUser.id;
+  const [friendsRes, followingRes, followersRes] = await Promise.all([
+    sbClient
+      .from("friendships")
+      .select("id, requester_id, addressee_id, status, created_at")
+      .or(`requester_id.eq.${uid},addressee_id.eq.${uid}`)
+      .order("created_at", { ascending: false }),
+    sbClient
+      .from("user_follows")
+      .select("following_id")
+      .eq("follower_id", uid),
+    sbClient
+      .from("user_follows")
+      .select("follower_id")
+      .eq("following_id", uid)
+  ]);
+
+  socialState.friendships = friendsRes.data || [];
+  socialState.followingIds = (followingRes.data || []).map(r => r.following_id);
+  socialState.followerIds = (followersRes.data || []).map(r => r.follower_id);
+
+  const relatedIds = [
+    ...socialState.followingIds,
+    ...socialState.followerIds,
+    ...socialState.friendships.flatMap(f => [f.requester_id, f.addressee_id])
+  ].filter(id => id && id !== uid);
+
+  await loadProfilesMap(relatedIds);
+  renderSocialPanels();
+}
+
+function renderSocialPanels() {
+  const incomingEl = document.getElementById("incomingRequestsList");
+  const friendsEl = document.getElementById("friendsList");
+  const followingEl = document.getElementById("followingList");
+  const followersEl = document.getElementById("followersList");
+  if (!incomingEl || !friendsEl || !followingEl || !followersEl) return;
+
+  if (!currentUser) {
+    incomingEl.innerHTML = '<li class="friends-empty">Sign in to manage friends.</li>';
+    friendsEl.innerHTML = '<li class="friends-empty">Sign in to view friends.</li>';
+    followingEl.innerHTML = '<li class="friends-empty">Sign in to view following.</li>';
+    followersEl.innerHTML = '<li class="friends-empty">Sign in to view followers.</li>';
+    return;
+  }
+
+  const uid = currentUser.id;
+  const incoming = socialState.friendships.filter(
+    f => f.addressee_id === uid && f.status === "pending"
+  );
+  const friendsOrSent = socialState.friendships.filter(
+    f => f.status === "accepted" || (f.requester_id === uid && f.status === "pending")
+  );
+
+  incomingEl.innerHTML = incoming.length
+    ? incoming
+        .map(req => {
+          const otherId = req.requester_id;
+          return (
+            `<li class="friend-item">` +
+              `<span>${getUserLabel(otherId)} <small class="social-tag">Pending</small></span>` +
+              `<div class="social-item-actions">` +
+                `<button type="button" class="btn accept-friend-btn" data-id="${req.id}">Accept</button>` +
+                `<button type="button" class="btn-secondary decline-friend-btn" data-id="${req.id}">Decline</button>` +
+              `</div>` +
+            `</li>`
+          );
+        })
+        .join("")
+    : '<li class="friends-empty">No incoming requests.</li>';
+
+  friendsEl.innerHTML = friendsOrSent.length
+    ? friendsOrSent
+        .map(f => {
+          const otherId = f.requester_id === uid ? f.addressee_id : f.requester_id;
+          const badge = f.status === "pending" ? "Requested" : "Friend";
+          return (
+            `<li class="friend-item">` +
+              `<span>${getUserLabel(otherId)} <small class="social-tag">${badge}</small></span>` +
+              `<button type="button" class="btn-secondary remove-friend-btn" data-id="${f.id}">Remove</button>` +
+            `</li>`
+          );
+        })
+        .join("")
+    : '<li class="friends-empty">No friends yet.</li>';
+
+  followingEl.innerHTML = socialState.followingIds.length
+    ? socialState.followingIds
+        .map(targetId => (
+          `<li class="friend-item">` +
+            `<span>${getUserLabel(targetId)}</span>` +
+            `<button type="button" class="btn-secondary unfollow-btn" data-id="${targetId}">Unfollow</button>` +
+          `</li>`
+        ))
+        .join("")
+    : '<li class="friends-empty">Not following anyone yet.</li>';
+
+  followersEl.innerHTML = socialState.followerIds.length
+    ? socialState.followerIds
+        .map(followerId => {
+          const isFollowingBack = socialState.followingIds.includes(followerId);
+          return (
+            `<li class="friend-item">` +
+              `<span>${getUserLabel(followerId)}</span>` +
+              `<button type="button" class="btn-secondary follow-back-btn" data-id="${followerId}">${isFollowingBack ? "Following" : "Follow Back"}</button>` +
+            `</li>`
+          );
+        })
+        .join("")
+    : '<li class="friends-empty">No followers yet.</li>';
+
+  incomingEl.querySelectorAll(".accept-friend-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await sbClient.from("friendships").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", btn.dataset.id);
+      await refreshSocialData();
+    });
+  });
+
+  incomingEl.querySelectorAll(".decline-friend-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await sbClient.from("friendships").update({ status: "declined", updated_at: new Date().toISOString() }).eq("id", btn.dataset.id);
+      await refreshSocialData();
+    });
+  });
+
+  friendsEl.querySelectorAll(".remove-friend-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await sbClient.from("friendships").delete().eq("id", btn.dataset.id);
+      await refreshSocialData();
+    });
+  });
+
+  followingEl.querySelectorAll(".unfollow-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await sbClient
+        .from("user_follows")
+        .delete()
+        .match({ follower_id: currentUser.id, following_id: btn.dataset.id });
+      await refreshSocialData();
+    });
+  });
+
+  followersEl.querySelectorAll(".follow-back-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.dataset.id;
+      if (socialState.followingIds.includes(targetId)) {
+        await sbClient.from("user_follows").delete().match({ follower_id: currentUser.id, following_id: targetId });
+      } else {
+        await sbClient.from("user_follows").insert({ follower_id: currentUser.id, following_id: targetId });
+      }
+      await refreshSocialData();
+    });
+  });
+}
+
+document.getElementById("socialTabFriends")?.addEventListener("click", () => setSocialTab("friends"));
+document.getElementById("socialTabFollowing")?.addEventListener("click", () => setSocialTab("following"));
+document.getElementById("socialTabFollowers")?.addEventListener("click", () => setSocialTab("followers"));
+
+document.getElementById("menuFriendsBtn")?.addEventListener("click", async () => {
+  closeProfileDropdown();
+  setSocialStatus("");
+  setSocialTab("friends");
+  friendsModal?.classList.remove("hidden");
+  await refreshSocialData();
+});
+
+document.getElementById("addFriendBtn")?.addEventListener("click", async () => {
+  setSocialStatus("");
+  if (!sbClient || !currentUser) return setSocialStatus("Please sign in first.", true);
+  const input = document.getElementById("friendHandleInput");
+  const targetId = await resolveTargetUserId(input?.value);
+  if (!targetId) return setSocialStatus("User not found.", true);
+  if (targetId === currentUser.id) return setSocialStatus("You cannot add yourself.", true);
+
+  const { error } = await sbClient.from("friendships").insert({
+    requester_id: currentUser.id,
+    addressee_id: targetId,
+    status: "pending"
+  });
+
+  if (error) {
+    setSocialStatus("Could not send friend request: " + error.message, true);
+    return;
+  }
+  if (input) input.value = "";
+  setSocialStatus("Friend request sent.");
+  await refreshSocialData();
+});
+
+document.getElementById("followUserBtn")?.addEventListener("click", async () => {
+  setSocialStatus("");
+  if (!sbClient || !currentUser) return setSocialStatus("Please sign in first.", true);
+  const input = document.getElementById("friendHandleInput");
+  const targetId = await resolveTargetUserId(input?.value);
+  if (!targetId) return setSocialStatus("User not found.", true);
+  if (targetId === currentUser.id) return setSocialStatus("You cannot follow yourself.", true);
+
+  const { error } = await sbClient.from("user_follows").insert({
+    follower_id: currentUser.id,
+    following_id: targetId
+  });
+
+  if (error) {
+    setSocialStatus("Could not follow user: " + error.message, true);
+    return;
+  }
+  if (input) input.value = "";
+  setSocialStatus("Now following user.");
+  setSocialTab("following");
+  await refreshSocialData();
+});
+
+document.getElementById("closeFriendsModalBtn")?.addEventListener("click", () => {
+  friendsModal?.classList.add("hidden");
+});
+
+document.getElementById("menuSettingsBtn")?.addEventListener("click", () => {
+  closeProfileDropdown();
+  applyAppSettings();
+  settingsModal?.classList.remove("hidden");
+});
+
+document.getElementById("defaultSourceSelect")?.addEventListener("change", event => {
+  const next = { ...getAppSettings(), defaultSource: event.target.value };
+  localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+  setMode(event.target.value);
+});
+
+document.getElementById("compactOverviewToggle")?.addEventListener("change", event => {
+  const next = { ...getAppSettings(), compactOverviews: event.target.checked };
+  localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+  document.body.classList.toggle("compact-overviews", event.target.checked);
+});
+
+document.getElementById("closeSettingsModalBtn")?.addEventListener("click", () => {
+  settingsModal?.classList.add("hidden");
+});
+
 const authModal = document.getElementById("authModal");
 const tabSignIn = document.getElementById("tabSignIn");
 const tabSignUp = document.getElementById("tabSignUp");
@@ -256,6 +697,7 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  closeProfileDropdown();
   if (sbClient) await sbClient.auth.signOut();
 });
 
@@ -717,6 +1159,8 @@ async function loadHomeRows() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  applyAppSettings();
+  viewMode = getAppSettings().defaultSource || "tmdb";
   initAuth();
   loadHomeRows();
 });
