@@ -7,6 +7,7 @@ const supabase = window.supabase.createClient(
 );
 
 let currentUser = null;
+let userProfileData = null;
 let cloudRatings = {};
 let currentMedia = null;
 let viewMode = "tmdb";
@@ -16,35 +17,69 @@ async function initAuth() {
   const { data: { session } } = await supabase.auth.getSession();
   if (session) {
     currentUser = session.user;
+    await fetchUserProfile();
     updateAuthUI();
     await fetchCloudRatings();
   }
 
   supabase.auth.onAuthStateChange(async (event, session) => {
     currentUser = session ? session.user : null;
-    updateAuthUI();
     if (currentUser) {
+      await fetchUserProfile();
       await fetchCloudRatings();
     } else {
+      userProfileData = null;
       cloudRatings = {};
     }
+    updateAuthUI();
     renderHeatmap();
   });
 }
 
-function updateAuthUI() {
-  const loginBtn = document.getElementById("loginBtn");
-  const userProfile = document.getElementById("userProfile");
-  const userEmail = document.getElementById("userEmail");
+async function fetchUserProfile() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('username, avatar_url')
+    .eq('id', currentUser.id)
+    .single();
 
-  if (!loginBtn || !userProfile) return;
+  if (!error && data) {
+    userProfileData = data;
+  } else {
+    userProfileData = {
+      username: currentUser.email.split('@')[0],
+      avatar_url: null
+    };
+  }
+}
+
+function updateAuthUI() {
+  const openSignInBtn = document.getElementById("openSignInBtn");
+  const openSignUpBtn = document.getElementById("openSignUpBtn");
+  const userProfile = document.getElementById("userProfile");
+  const userDisplay = document.getElementById("userDisplay");
+  const userAvatar = document.getElementById("userAvatar");
+
+  if (!openSignInBtn || !userProfile) return;
 
   if (currentUser) {
-    loginBtn.classList.add("hidden");
+    openSignInBtn.classList.add("hidden");
+    openSignUpBtn.classList.add("hidden");
     userProfile.classList.remove("hidden");
-    userEmail.textContent = currentUser.email;
+    
+    const displayName = (userProfileData && userProfileData.username) ? userProfileData.username : currentUser.email;
+    userDisplay.textContent = displayName;
+
+    if (userProfileData && userProfileData.avatar_url) {
+      userAvatar.src = userProfileData.avatar_url;
+      userAvatar.classList.remove("hidden");
+    } else {
+      userAvatar.classList.add("hidden");
+    }
   } else {
-    loginBtn.classList.remove("hidden");
+    openSignInBtn.classList.remove("hidden");
+    openSignUpBtn.classList.remove("hidden");
     userProfile.classList.add("hidden");
   }
 }
@@ -100,15 +135,93 @@ async function saveUserRating(key, score) {
   }
 }
 
-const loginModal = document.getElementById("loginModal");
-const loginBtn = document.getElementById("loginBtn");
-if (loginBtn && loginModal) {
-  loginBtn.onclick = () => loginModal.classList.remove("hidden");
-  const closeBtn = document.getElementById("closeLoginModalBtn");
-  if (closeBtn) {
-    closeBtn.onclick = () => loginModal.classList.add("hidden");
+const authModal = document.getElementById("authModal");
+const tabSignIn = document.getElementById("tabSignIn");
+const tabSignUp = document.getElementById("tabSignUp");
+const signInForm = document.getElementById("signInForm");
+const signUpForm = document.getElementById("signUpForm");
+
+document.getElementById("openSignInBtn")?.addEventListener("click", () => {
+  tabSignIn.click();
+  authModal.classList.remove("hidden");
+});
+
+document.getElementById("openSignUpBtn")?.addEventListener("click", () => {
+  tabSignUp.click();
+  authModal.classList.remove("hidden");
+});
+
+document.getElementById("closeAuthModalBtn")?.addEventListener("click", () => {
+  authModal.classList.add("hidden");
+});
+
+tabSignIn?.addEventListener("click", () => {
+  tabSignIn.classList.add("active");
+  tabSignUp.classList.remove("active");
+  signInForm.classList.remove("hidden");
+  signUpForm.classList.add("hidden");
+});
+
+tabSignUp?.addEventListener("click", () => {
+  tabSignUp.classList.add("active");
+  tabSignIn.classList.remove("active");
+  signUpForm.classList.remove("hidden");
+  signInForm.classList.add("hidden");
+});
+
+document.getElementById("submitSignUp")?.addEventListener("click", async () => {
+  const username = document.getElementById("signupUsername").value.trim();
+  const avatar_url = document.getElementById("signupAvatar").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+
+  if (!username || !email || !password) {
+    alert("Please fill in Username, Email, and Password.");
+    return;
   }
-}
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { username, avatar_url }
+    }
+  });
+
+  if (error) {
+    alert("Sign up error: " + error.message);
+    return;
+  }
+
+  if (data?.user) {
+    await supabase.from("profiles").upsert({
+      id: data.user.id,
+      username,
+      avatar_url: avatar_url || null,
+      updated_at: new Date()
+    });
+  }
+
+  alert("Account created successfully! Please sign in.");
+  tabSignIn.click();
+});
+
+document.getElementById("submitSignIn")?.addEventListener("click", async () => {
+  const email = document.getElementById("signinEmail").value.trim();
+  const password = document.getElementById("signinPassword").value;
+
+  if (!email || !password) {
+    alert("Please enter email and password.");
+    return;
+  }
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    alert("Sign in failed: " + error.message);
+  } else {
+    authModal.classList.add("hidden");
+  }
+});
 
 document.getElementById("googleLoginBtn")?.addEventListener("click", async () => {
   await supabase.auth.signInWithOAuth({
@@ -127,6 +240,8 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   await supabase.auth.signOut();
 });
+
+// --- Core Media & App Functionality ---
 
 function getScoreColor(score) {
   if (!score || score <= 0) return null;
@@ -188,12 +303,6 @@ searchResults.addEventListener("click", function (e) {
   searchResults.classList.add("hidden");
   searchInput.value = "";
   loadMedia(row.dataset.type, row.dataset.id);
-});
-
-document.querySelectorAll(".pill").forEach(function (btn) {
-  btn.addEventListener("click", function () {
-    loadMedia(btn.dataset.type, btn.dataset.id);
-  });
 });
 
 document.getElementById("homeBtn").addEventListener("click", function () {
