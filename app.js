@@ -9,6 +9,7 @@ const ALLOWED_MEDIA_TYPES = new Map([
   ["image/jpeg", "jpg"]
 ]);
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+const MAX_BIO_LENGTH = 240;
 
 let sbClient = null;
 if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.URL && window.SUPABASE_CONFIG.ANON_KEY) {
@@ -234,7 +235,7 @@ async function fetchUserProfile() {
 
   const { data, error } = await sbClient
     .from("profiles")
-    .select("username, avatar_url, banner_url")
+    .select("username, avatar_url, banner_url, bio")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -243,7 +244,12 @@ async function fetchUserProfile() {
   }
 
   if (data) {
-    userProfileData = data;
+    userProfileData = {
+      username: data.username || "",
+      avatar_url: data.avatar_url || null,
+      banner_url: data.banner_url || null,
+      bio: data.bio || ""
+    };
     return;
   }
 
@@ -259,7 +265,8 @@ async function fetchUserProfile() {
   userProfileData = {
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
-    banner_url: null
+    banner_url: null,
+    bio: ""
   };
 
   await sbClient.from("profiles").upsert({
@@ -267,6 +274,7 @@ async function fetchUserProfile() {
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
     banner_url: null,
+    bio: "",
     updated_at: new Date().toISOString()
   });
 }
@@ -373,7 +381,7 @@ async function resolveProfileBySlug(slug) {
     if (uuidRegex.test(clean)) {
       const { data } = await sbClient
         .from("profiles")
-        .select("id, username, avatar_url, banner_url")
+        .select("id, username, avatar_url, banner_url, bio")
         .eq("id", clean)
         .maybeSingle();
       if (data) return data;
@@ -384,20 +392,21 @@ async function resolveProfileBySlug(slug) {
     });
     if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
       const found = rpcData[0];
-      if (!("banner_url" in found)) {
+      if (!("banner_url" in found) || !("bio" in found)) {
         const { data: fullRow } = await sbClient
           .from("profiles")
-          .select("banner_url")
+          .select("banner_url, bio")
           .eq("id", found.id)
           .maybeSingle();
-        found.banner_url = fullRow?.banner_url || null;
+        found.banner_url = fullRow?.banner_url ?? found.banner_url ?? null;
+        found.bio = fullRow?.bio ?? found.bio ?? "";
       }
       return found;
     }
 
     const { data: directData } = await sbClient
       .from("profiles")
-      .select("id, username, avatar_url, banner_url")
+      .select("id, username, avatar_url, banner_url, bio")
       .ilike("username", clean)
       .maybeSingle();
     if (directData) return directData;
@@ -410,7 +419,8 @@ async function resolveProfileBySlug(slug) {
         id: currentUser.id,
         username: myName,
         avatar_url: userProfileData?.avatar_url || null,
-        banner_url: userProfileData?.banner_url || null
+        banner_url: userProfileData?.banner_url || null,
+        bio: userProfileData?.bio || ""
       };
     }
   }
@@ -421,6 +431,7 @@ async function resolveProfileBySlug(slug) {
 async function renderProfilePage(slug) {
   const usernameEl = document.getElementById("profilePageUsername");
   const urlTextEl = document.getElementById("profilePageUrlText");
+  const bioEl = document.getElementById("profilePageBio");
   const bannerEl = document.getElementById("profileBanner");
   const avatarEl = document.getElementById("profilePageAvatar");
   const fallbackEl = document.getElementById("profilePageAvatarFallback");
@@ -438,6 +449,10 @@ async function renderProfilePage(slug) {
   if (urlTextEl) urlTextEl.textContent = fullShareUrl;
 
   usernameEl.textContent = decodedSlug;
+  if (bioEl) {
+    bioEl.textContent = "";
+    bioEl.classList.add("hidden");
+  }
   ratingsListEl.innerHTML = '<p class="friends-empty">Loading profile...</p>';
   editBtn?.classList.add("hidden");
   if (bannerEl) bannerEl.style.backgroundImage = "";
@@ -466,6 +481,17 @@ async function renderProfilePage(slug) {
   usernameEl.textContent = displayName;
   if (urlTextEl) {
     urlTextEl.textContent = `${window.location.origin}${buildAppUrl(slugifyUsername(displayName))}`;
+  }
+
+  const cleanBio = String(targetProfile.bio || "").trim();
+  if (bioEl) {
+    if (cleanBio) {
+      bioEl.textContent = cleanBio;
+      bioEl.classList.remove("hidden");
+    } else {
+      bioEl.textContent = "";
+      bioEl.classList.add("hidden");
+    }
   }
 
   const safeBanner = sanitizeAssetUrl(targetProfile.banner_url);
@@ -598,6 +624,7 @@ document.getElementById("editOwnProfileBtn")?.addEventListener("click", () => {
   openProfileEditModal();
 });
 
+/* Profile Dropdown & Modals */
 const profileMenuBtn = document.getElementById("profileMenuBtn");
 const profileDropdown = document.getElementById("profileDropdown");
 const profileModal = document.getElementById("profileModal");
@@ -612,21 +639,21 @@ function closeProfileDropdown() {
 
 function openProfileEditModal() {
   const usernameInput = document.getElementById("profileUsernameInput");
+  const bioInput = document.getElementById("profileBioInput");
   const avatarFileInput = document.getElementById("profileAvatarFileInput");
   const avatarInput = document.getElementById("profileAvatarInput");
   const bannerFileInput = document.getElementById("profileBannerFileInput");
   const bannerInput = document.getElementById("profileBannerInput");
   const emailText = document.getElementById("profileEmailText");
-  const bioInput = document.getElementById("profileBioInput");
 
-  if (bioInput) {
-    bioInput.value = userProfileData?.bio || "";
-  }
   if (emailText) {
     emailText.textContent = currentUser?.email ? `Signed in as ${currentUser.email}` : "Guest session";
   }
   if (usernameInput) {
     usernameInput.value = userProfileData?.username || "";
+  }
+  if (bioInput) {
+    bioInput.value = userProfileData?.bio || "";
   }
   if (avatarFileInput) avatarFileInput.value = "";
   if (avatarInput) {
@@ -683,7 +710,9 @@ document.getElementById("menuProfileBtn")?.addEventListener("click", async () =>
 document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
   const saveBtn = document.getElementById("saveProfileBtn");
   const newUsername = document.getElementById("profileUsernameInput")?.value.trim() || "";
-  const newBio = (document.getElementById("profileBioInput")?.value || "").trim().slice(0, 240);
+  const newBio = (document.getElementById("profileBioInput")?.value || "")
+    .trim()
+    .slice(0, MAX_BIO_LENGTH);
   const avatarFile = document.getElementById("profileAvatarFileInput")?.files?.[0] || null;
   const bannerFile = document.getElementById("profileBannerFileInput")?.files?.[0] || null;
   let avatarUrl = sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "");
@@ -692,7 +721,7 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
   try {
     if (saveBtn) {
       saveBtn.disabled = true;
-      saveBtn.textContent = "Uploading...";
+      saveBtn.textContent = avatarFile || bannerFile ? "Uploading..." : "Saving...";
     }
 
     if (avatarFile) {
@@ -702,28 +731,50 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       bannerUrl = await uploadProfileAsset(bannerFile, "banner");
     }
 
-    userProfileData = {
+    const updatedProfile = {
       username: newUsername || currentUser?.email || "User",
       avatar_url: avatarUrl,
       banner_url: bannerUrl,
       bio: newBio
     };
-updateAuthUI();
 
-   if (sbClient && currentUser) {
-      const { error } = await sbClient.from("profiles").upsert({
-        id: currentUser.id,
-        username: userProfileData.username,
-        avatar_url: userProfileData.avatar_url,
-        banner_url: userProfileData.banner_url,
-        bio: userProfileData.bio,
-        updated_at: new Date().toISOString()
-      });
+    if (sbClient && currentUser) {
+      const { data: savedRow, error } = await sbClient
+        .from("profiles")
+        .upsert(
+          {
+            id: currentUser.id,
+            username: updatedProfile.username,
+            avatar_url: updatedProfile.avatar_url,
+            banner_url: updatedProfile.banner_url,
+            bio: updatedProfile.bio,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "id" }
+        )
+        .select("username, avatar_url, banner_url, bio")
+        .single();
+
       if (error) {
         alert("Could not save profile: " + error.message);
         return;
       }
+
+      if (savedRow) {
+        userProfileData = {
+          username: savedRow.username || updatedProfile.username,
+          avatar_url: savedRow.avatar_url || null,
+          banner_url: savedRow.banner_url || null,
+          bio: savedRow.bio || ""
+        };
+      } else {
+        userProfileData = updatedProfile;
+      }
+    } else {
+      userProfileData = updatedProfile;
     }
+
+    updateAuthUI();
     profileModal?.classList.add("hidden");
 
     if (activeProfileSlug) {
@@ -1128,7 +1179,12 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
 
   if (data?.user) {
     await sbClient.from("profiles").upsert({
-      id: data.user.id, username, avatar_url: null, banner_url: null, updated_at: new Date().toISOString()
+      id: data.user.id,
+      username,
+      avatar_url: null,
+      banner_url: null,
+      bio: "",
+      updated_at: new Date().toISOString()
     });
   }
 
