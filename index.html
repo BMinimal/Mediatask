@@ -3,155 +3,161 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mediatask — TV, Movie, & Anime</title>
-  <link rel="stylesheet" href="style.css?v=5" />
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <title>Mediatask</title>
+  <link rel="stylesheet" href="style.css?v=6" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="config.js"></script>
 </head>
 <body>
-  <header class="navbar">
-    <div class="brand" id="homeBtn">
-      <span class="brand-dot"></span>
-      <span>Mediatask</span>
-    </div>
+  <header class="topbar">
+    <button type="button" id="homeBtn" class="brand-btn">Mediatask</button>
 
     <div class="search-wrap">
-      <input type="text" id="searchInput" placeholder="Search any TV show or movie..." autocomplete="off" />
-      <div id="searchResults" class="search-dropdown hidden"></div>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search any TV show or movie..."
+        autocomplete="off"
+      />
+      <div id="searchResults" class="search-results hidden"></div>
     </div>
 
-    <div id="authSection" style="display: flex; align-items: center; gap: 8px;">
-      <button id="openSignInBtn" class="btn-secondary">Sign In</button>
-      <button id="openSignUpBtn" class="btn-primary">Sign Up</button>
-
-      <div id="userProfile" class="hidden" style="display: flex; align-items: center; gap: 10px;">
-        <img id="userAvatar" src="" alt="" class="hidden" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border);" />
-        <span id="userDisplay" style="font-size: 0.85rem; font-weight: 600;"></span>
-        <button id="logoutBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Sign Out</button>
+    <div class="auth-controls">
+      <button type="button" id="openSignInBtn" class="btn-secondary">Sign In</button>
+      <button type="button" id="openSignUpBtn" class="btn">Sign Up</button>
+      <div id="userProfile" class="hidden">
+        <img id="userAvatar" src="" alt="" class="hidden" />
+        <span id="userDisplay"></span>
+        <button type="button" id="logoutBtn" class="btn-secondary">Sign Out</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <section id="welcomeView" class="welcome">
-      <div class="hero-block">
-        <h1>Rate Every Show, Movie, & Anime</h1>
-        <p>Search any title above or pick one below to compare <strong>TMDB</strong>, <strong>IMDb</strong>, and <strong>Series Graph</strong> scores, or switch to <strong>My Ratings</strong> to score episodes yourself.</p>
+    <section id="welcomeView">
+      <h1>Rate Every Show, Movie, &amp; Anime</h1>
+      <p>Search any title above or pick one below to compare TMDB, IMDb, Series Graph, and your personal ratings.</p>
+
+      <div class="home-section">
+        <h2>Top Shows &amp; Series</h2>
+        <div id="rowShows" class="poster-row"><div class="row-loading">Loading...</div></div>
       </div>
 
-      <div class="shelf">
-        <div class="shelf-head">
-          <h2>Top Shows & Series</h2>
-        </div>
-        <div id="rowShows" class="poster-row">
-          <div class="row-loading">Loading top shows...</div>
-        </div>
+      <div class="home-section">
+        <h2>Top Movies</h2>
+        <div id="rowMovies" class="poster-row"><div class="row-loading">Loading...</div></div>
       </div>
 
-      <div class="shelf">
-        <div class="shelf-head">
-          <h2>Top Movies</h2>
-        </div>
-        <div id="rowMovies" class="poster-row">
-          <div class="row-loading">Loading top movies...</div>
-        </div>
-      </div>
-
-      <div class="shelf">
-        <div class="shelf-head">
-          <h2>Top Anime</h2>
-        </div>
-        <div id="rowAnime" class="poster-row">
-          <div class="row-loading">Loading top anime...</div>
-        </div>
+      <div class="home-section">
+        <h2>Top Anime</h2>
+        <div id="rowAnime" class="poster-row"><div class="row-loading">Loading...</div></div>
       </div>
     </section>
 
     <section id="mediaView" class="hidden">
       <div class="controls-bar">
-        <div class="mode-toggle">
-          <button id="modeTmdb" class="toggle-btn active">TMDB</button>
-          <button id="modeImdb" class="toggle-btn">IMDb</button>
-          <button id="modeSg" class="toggle-btn">Series Graph</button>
-          <button id="modeUser" class="toggle-btn">My Ratings</button>
+        <div class="mode-toggles">
+          <button type="button" id="modeTmdb" class="toggle-btn active">TMDB</button>
+          <button type="button" id="modeImdb" class="toggle-btn">IMDb</button>
+          <button type="button" id="modeSg" class="toggle-btn">Series Graph</button>
+          <button type="button" id="modeUser" class="toggle-btn">My Ratings</button>
         </div>
-        <button id="exportBtn" class="export-btn">Download PNG</button>
+
+        <div class="season-picker">
+          <label for="seasonSelect">Season:</label>
+          <select id="seasonSelect" aria-label="Select season"></select>
+        </div>
+
+        <button type="button" id="exportBtn" class="btn">Download PNG</button>
       </div>
 
       <div id="exportArea" class="chart-card">
         <div class="media-header">
-          <img id="mediaPoster" src="" alt="Poster" />
-          <div class="media-meta">
+          <img id="mediaPoster" src="" alt="Media poster" />
+          <div>
             <h2 id="mediaTitle"></h2>
             <p id="mediaSub"></p>
-            <div class="legend">
-              <span class="leg"><i style="background:#10b981"></i>9.0+ Peak</span>
-              <span class="leg"><i style="background:#34d399"></i>8.0–8.9 Great</span>
-              <span class="leg"><i style="background:#fbbf24"></i>7.0–7.9 Good</span>
-              <span class="leg"><i style="background:#f97316"></i>6.0–6.9 Mid</span>
-              <span class="leg"><i style="background:#ef4444"></i>&lt;6.0 Low</span>
+            <div class="legend-row">
+              <span class="legend-item"><i class="legend-swatch" style="background:#10b981"></i>9.0+ Peak</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#34d399"></i>8.0–8.9 Great</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#fbbf24"></i>7.0–7.9 Good</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#f97316"></i>6.0–6.9 Mid</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#ef4444"></i>&lt;6.0 Low</span>
             </div>
           </div>
         </div>
 
         <div id="heatmapContainer" class="heatmap-wrap"></div>
-        <div id="chartFooter" class="chart-footer">Generated with Mediatask • Data via TMDB</div>
+        <div id="chartFooter"></div>
       </div>
     </section>
   </main>
 
   <div id="rateModal" class="modal hidden">
-    <div class="modal-box">
-      <h3 id="modalEpTitle">Rate Episode</h3>
-      <p id="modalEpOverview" class="modal-desc"></p>
-      <div class="score-grid" id="scoreButtons"></div>
+    <div class="modal-card">
+      <h3 id="modalEpTitle"></h3>
+      <p id="modalEpOverview"></p>
+
+      <div id="scoreButtons"></div>
+
+      <div id="customScoreRow" class="custom-score-row">
+        <label for="customScoreInput">Custom score (0.1–10):</label>
+        <input
+          type="number"
+          id="customScoreInput"
+          min="0.1"
+          max="10"
+          step="0.1"
+          placeholder="e.g. 8.7"
+        />
+        <button type="button" id="saveCustomScoreBtn" class="btn">Save</button>
+      </div>
+
       <div class="modal-actions">
-        <button id="clearRatingBtn" class="btn-secondary">Clear Rating</button>
-        <button id="closeModalBtn" class="btn-primary">Done</button>
+        <button type="button" id="clearRatingBtn" class="btn-secondary">Clear Rating</button>
+        <button type="button" id="closeModalBtn" class="btn-secondary">Close</button>
       </div>
     </div>
   </div>
 
+  <!-- Auth Modal -->
   <div id="authModal" class="modal hidden">
-    <div class="modal-box">
-      <div class="mode-toggle" style="margin-bottom: 18px; display: flex; width: 100%;">
-        <button id="tabSignIn" class="toggle-btn active" style="flex: 1;">Sign In</button>
-        <button id="tabSignUp" class="toggle-btn" style="flex: 1;">Sign Up</button>
+    <div class="modal-card">
+      <div class="auth-tabs">
+        <button type="button" id="tabSignIn" class="toggle-btn active">Sign In</button>
+        <button type="button" id="tabSignUp" class="toggle-btn">Sign Up</button>
       </div>
 
-      <div id="signInForm">
-        <h3 style="margin-top: 0;">Welcome Back</h3>
-        <input type="email" id="signinEmail" placeholder="Email address" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
-        <input type="password" id="signinPassword" placeholder="Password" style="width: 100%; margin-bottom: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
-        <button id="submitSignIn" class="btn-primary" style="width: 100%; padding: 10px;">Sign In</button>
+      <div id="signInForm" class="auth-form">
+        <label for="signinEmail">Email</label>
+        <input type="email" id="signinEmail" autocomplete="email" />
+        <label for="signinPassword">Password</label>
+        <input type="password" id="signinPassword" autocomplete="current-password" />
+        <button type="button" id="submitSignIn" class="btn">Sign In</button>
       </div>
 
-      <div id="signUpForm" class="hidden">
-        <h3 style="margin-top: 0;">Create Account</h3>
-        <input type="text" id="signupUsername" placeholder="Username" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
-        <input type="email" id="signupEmail" placeholder="Email address" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
-        <input type="password" id="signupPassword" placeholder="Password (min 6 characters)" style="width: 100%; margin-bottom: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
-        <button id="submitSignUp" class="btn-primary" style="width: 100%; padding: 10px;">Create Account</button>
+      <div id="signUpForm" class="auth-form hidden">
+        <label for="signupUsername">Username</label>
+        <input type="text" id="signupUsername" autocomplete="username" />
+        <label for="signupEmail">Email</label>
+        <input type="email" id="signupEmail" autocomplete="email" />
+        <label for="signupPassword">Password</label>
+        <input type="password" id="signupPassword" autocomplete="new-password" />
+        <button type="button" id="submitSignUp" class="btn">Create Account</button>
       </div>
 
-      <div style="text-align: center; margin: 14px 0; color: var(--muted); font-size: 0.8rem;">OR CONTINUE WITH</div>
-
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <button id="googleLoginBtn" class="export-btn" style="background: #fff; color: #000; border: 1px solid #ccc; width: 100%;">Continue with Google</button>
-        <button id="appleLoginBtn" class="export-btn" style="background: #000; color: #fff; border: 1px solid #333; width: 100%;">Continue with Apple</button>
+      <div class="oauth-row">
+        <button type="button" id="googleLoginBtn" class="btn-secondary">Continue with Google</button>
+        <button type="button" id="appleLoginBtn" class="btn-secondary">Continue with Apple</button>
       </div>
 
-      <div class="modal-actions" style="margin-top: 16px; justify-content: center;">
-        <button id="closeAuthModalBtn" class="btn-secondary">Cancel</button>
+      <div class="modal-actions">
+        <button type="button" id="closeAuthModalBtn" class="btn-secondary">Close</button>
       </div>
     </div>
   </div>
 
-  <footer class="site-footer">
-    This product uses the TMDB API but is not endorsed or certified by TMDB. Community ratings powered by <a href="https://seriesgraph.com" target="_blank" rel="noopener" style="color:#9ca3af">Series Graph</a>.
-  </footer>
-
-  <script src="./config.js"></script>
-  <script src="./app.js?v=13"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
