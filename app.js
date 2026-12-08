@@ -1413,7 +1413,12 @@ function updateFooterAttribution() {
   if (!footer) return;
   if (viewMode === "sg") {
     const url = (currentMedia && currentMedia.sgAttributionUrl) || "https://seriesgraph.com";
-    footer.innerHTML = 'Generated with Mediatask - Community Ratings via <a href="' + url + '" target="_blank" rel="noopener" style="color:#9ca3af;text-decoration:underline;">Series Graph</a>';
+    footer.innerHTML =
+      'Generated with Mediatask - Community Ratings via ' +
+      '<a href="' + url + '" target="_blank" rel="noopener" class="footer-attribution-link">' +
+        '<img src="assets/seriesgraph-logo.webp" alt="Series Graph" class="footer-attribution-logo" />' +
+        '<span>Series Graph</span>' +
+      '</a>';
   } else if (viewMode === "imdb") {
     footer.textContent = "Generated with Mediatask - IMDb Scores via OMDb";
   } else if (viewMode === "user") {
