@@ -176,23 +176,25 @@ tabSignUp?.addEventListener("click", () => {
 });
 
 document.getElementById("submitSignUp")?.addEventListener("click", async () => {
-  if (!supabase) return alert("Supabase not configured.");
+  if (!sbClient) {
+    alert("Supabase is not configured (config.js missing). Running in guest mode.");
+    return;
+  }
   const username = document.getElementById("signupUsername").value.trim();
-  const avatar_url = document.getElementById("signupAvatar").value.trim();
   const email = document.getElementById("signupEmail").value.trim();
   const password = document.getElementById("signupPassword").value;
 
   if (!username || !email || !password) return alert("Fill in required fields.");
 
-  const { data, error } = await supabase.auth.signUp({
-    email, password, options: { data: { username, avatar_url } }
+  const { data, error } = await sbClient.auth.signUp({
+    email, password, options: { data: { username, avatar_url: null } }
   });
 
   if (error) return alert("Sign up error: " + error.message);
 
   if (data?.user) {
-    await supabase.from("profiles").upsert({
-      id: data.user.id, username, avatar_url: avatar_url || null, updated_at: new Date()
+    await sbClient.from("profiles").upsert({
+      id: data.user.id, username, avatar_url: null, updated_at: new Date()
     });
   }
 
