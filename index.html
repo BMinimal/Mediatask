@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=9" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -26,10 +26,37 @@
     <div class="auth-controls">
       <button type="button" id="openSignInBtn" class="btn-secondary">Sign In</button>
       <button type="button" id="openSignUpBtn" class="btn">Sign Up</button>
+
       <div id="userProfile" class="hidden">
-        <img id="userAvatar" src="" alt="" class="hidden" />
-        <span id="userDisplay"></span>
-        <button type="button" id="logoutBtn" class="btn-secondary">Sign Out</button>
+        <div class="profile-menu-wrap">
+          <button
+            type="button"
+            id="profileMenuBtn"
+            class="profile-trigger"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <img id="userAvatar" src="" alt="" class="hidden" />
+            <span id="userDisplay"></span>
+            <span class="profile-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
+            <button type="button" id="menuProfileBtn" class="profile-menu-item" role="menuitem">
+              Profile
+            </button>
+            <button type="button" id="menuFriendsBtn" class="profile-menu-item" role="menuitem">
+              Friends
+            </button>
+            <div class="profile-menu-divider" role="separator"></div>
+            <button type="button" id="menuSettingsBtn" class="profile-menu-item" role="menuitem">
+              Settings
+            </button>
+            <button type="button" id="logoutBtn" class="profile-menu-item is-danger" role="menuitem">
+              Sign Out
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -89,7 +116,6 @@
     </section>
   </main>
 
-  <!-- Rate Episode / Movie Modal -->
   <div id="rateModal" class="modal hidden">
     <div class="modal-card">
       <h3 id="modalEpTitle"></h3>
@@ -117,7 +143,6 @@
     </div>
   </div>
 
-  <!-- Auth Modal -->
   <div id="authModal" class="modal hidden">
     <div class="modal-card">
       <div class="auth-tabs">
@@ -154,6 +179,92 @@
     </div>
   </div>
 
-  <script src="app.js?v=7"></script>
+  <div id="profileModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Profile</h3>
+      <p id="profileEmailText" class="modal-subtext"></p>
+      <div class="auth-form">
+        <label for="profileUsernameInput">Username</label>
+        <input type="text" id="profileUsernameInput" placeholder="Enter display name" />
+        <label for="profileAvatarInput">Avatar URL</label>
+        <input type="url" id="profileAvatarInput" placeholder="https://..." />
+        <button type="button" id="saveProfileBtn" class="btn">Save Profile</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeProfileModalBtn" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friends / Following / Followers Modal -->
+  <div id="friendsModal" class="modal hidden">
+    <div class="modal-card social-modal-card">
+      <div class="social-header">
+        <div>
+          <h3>Social</h3>
+          <p class="modal-subtext">Manage friends, incoming requests, following, and followers.</p>
+        </div>
+        <button type="button" id="closeFriendsModalBtn" class="btn-secondary">Close</button>
+      </div>
+
+      <div class="social-tabs" role="tablist">
+        <button type="button" id="socialTabFriends" class="toggle-btn active" role="tab">Friends</button>
+        <button type="button" id="socialTabFollowing" class="toggle-btn" role="tab">Following</button>
+        <button type="button" id="socialTabFollowers" class="toggle-btn" role="tab">Followers</button>
+      </div>
+
+      <div class="friend-add-row">
+        <input
+          type="text"
+          id="friendHandleInput"
+          placeholder="Enter exact username or user ID..."
+        />
+        <button type="button" id="addFriendBtn" class="btn">Add Friend</button>
+        <button type="button" id="followUserBtn" class="btn-secondary">Follow</button>
+      </div>
+
+      <div id="socialStatusMsg" class="social-status hidden"></div>
+
+      <div id="socialPanelFriends" class="social-panel">
+        <h4>Incoming Requests</h4>
+        <ul id="incomingRequestsList" class="friends-list"></ul>
+
+        <h4>Friends &amp; Sent Requests</h4>
+        <ul id="friendsList" class="friends-list"></ul>
+      </div>
+
+      <div id="socialPanelFollowing" class="social-panel hidden">
+        <ul id="followingList" class="friends-list"></ul>
+      </div>
+
+      <div id="socialPanelFollowers" class="social-panel hidden">
+        <ul id="followersList" class="friends-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Settings</h3>
+      <div class="settings-option">
+        <label for="defaultSourceSelect">Default rating tab</label>
+        <select id="defaultSourceSelect">
+          <option value="tmdb">TMDB</option>
+          <option value="imdb">IMDb</option>
+          <option value="sg">Series Graph</option>
+          <option value="user">My Ratings</option>
+        </select>
+      </div>
+      <div class="settings-option">
+        <label for="compactOverviewToggle">Compact episode descriptions</label>
+        <input type="checkbox" id="compactOverviewToggle" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="closeSettingsModalBtn" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=9"></script>
 </body>
 </html>
