@@ -451,20 +451,30 @@ main.container,
   color: var(--text-primary);
 }
 
+.profile-banner-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
 .profile-banner-meta h1 {
+  order: 1;
   margin: 0 0 0.25rem;
   font-size: clamp(1.6rem, 2.6vw, 2.2rem);
 }
 
 .profile-url-caption {
-  margin: 0 0 0.85rem;
+  order: 2;
+  margin: 0 0 1rem;
   font-size: 0.85rem;
   color: var(--text-secondary);
   word-break: break-all;
 }
 
 .profile-bio {
-  margin: 0 0 1rem;
+  order: 4;
+  margin: 1rem 0 0;
   max-width: 62ch;
   font-size: 0.94rem;
   line-height: 1.5;
@@ -474,6 +484,7 @@ main.container,
 }
 
 .profile-stats-row {
+  order: 3;
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem;
@@ -1136,6 +1147,10 @@ body.compact-overviews .ep-row-overview {
   .profile-banner {
     flex-direction: column;
     text-align: center;
+  }
+
+  .profile-banner-meta {
+    align-items: center;
   }
 
   .profile-stats-row {
