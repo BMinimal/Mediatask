@@ -28,7 +28,7 @@ async function initAuth() {
     await fetchCloudRatings();
   }
 
-  supabase.auth.onAuthStateChange(async (event, session) => {
+  sbClient.auth.onAuthStateChange(async (event, session) => {
     currentUser = session ? session.user : null;
     if (currentUser) {
       await fetchUserProfile();
@@ -43,8 +43,8 @@ async function initAuth() {
 }
 
 async function fetchUserProfile() {
-  if (!supabase || !currentUser) return;
-  const { data, error } = await supabase
+  if (!sbClient || !currentUser) return;
+  const { data, error } = await sbClient
     .from('profiles')
     .select('username, avatar_url')
     .eq('id', currentUser.id)
@@ -91,8 +91,8 @@ function updateAuthUI() {
 }
 
 async function fetchCloudRatings() {
-  if (!supabase || !currentUser) return;
-  const { data, error } = await supabase
+  if (!sbClient || !currentUser) return;
+  const { data, error } = await sbClient
     .from('user_ratings')
     .select('media_key, score')
     .eq('user_id', currentUser.id);
@@ -117,13 +117,13 @@ function getUserRatings() {
 }
 
 async function saveUserRating(key, score) {
-  if (supabase && currentUser) {
+  if (sbClient && currentUser) {
     if (score === null) {
       delete cloudRatings[key];
-      await supabase.from('user_ratings').delete().match({ user_id: currentUser.id, media_key: key });
+      await sbClient.from('user_ratings').delete().match({ user_id: currentUser.id, media_key: key });
     } else {
       cloudRatings[key] = score;
-      await supabase.from('user_ratings').upsert({
+      await sbClient.from('user_ratings').upsert({
         user_id: currentUser.id,
         media_key: key,
         score: score,
@@ -203,10 +203,10 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
 });
 
 document.getElementById("submitSignIn")?.addEventListener("click", async () => {
-  if (!supabase) return alert("Supabase not configured.");
+  if (!sbClient) return alert("sbClient not configured.");
   const email = document.getElementById("signinEmail").value.trim();
   const password = document.getElementById("signinPassword").value;
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await sbClient.auth.signInWithPassword({ email, password });
   if (error) alert("Sign in failed: " + error.message);
   else authModal.classList.add("hidden");
 });
@@ -234,7 +234,7 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-  if (supabase) await supabase.auth.signOut();
+  if (sbClient) await sbClient.auth.signOut();
 });
 
 function getScoreColor(score) {
