@@ -36,6 +36,18 @@ body {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 header,
 .topbar {
   position: sticky;
@@ -320,25 +332,6 @@ main.container,
   margin-bottom: 1rem;
 }
 
-.season-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
-#seasonSelect {
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 #mediaView #exportArea,
 #mediaView .chart-card,
 #exportArea.chart-card {
@@ -412,16 +405,57 @@ main.container,
 
 .season-list-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding-bottom: 0.65rem;
-  margin-bottom: 0.85rem;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.9rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.season-list-header h3 {
-  margin: 0;
-  font-size: 1.2rem;
+.season-heading-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.season-heading-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.35rem 2.2rem 0.35rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.season-heading-select:hover {
+  background-color: #232c3d;
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.season-heading-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.season-heading-control::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: translateY(-62%) rotate(45deg);
 }
 
 .season-list-header span {
