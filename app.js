@@ -331,7 +331,7 @@ async function loadMedia(type, id) {
   if (type === "movie") {
     const year = (details.release_date || "").slice(0, 4);
     document.getElementById("mediaSub").textContent = "Movie - " + year;
-    const omdbMovie = imdbId ? await fetchAPI("omdb", "?i=" + imdbId) : {};
+    const omdbMovie = imdbId ? await fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId)) : {};
     const imdbScore = omdbMovie && omdbMovie.imdbRating && omdbMovie.imdbRating !== "N/A"
       ? parseFloat(omdbMovie.imdbRating)
       : null;
@@ -368,16 +368,45 @@ async function loadMedia(type, id) {
     });
 
     const imdbMap = {};
+    const missingLookups = [];
+
     omdbSeasonsRes.forEach((seasonRes, idx) => {
       const sNum = validSeasons[idx]?.season_number;
+      if (!sNum) return;
+
+      const seasonImdbByEp = {};
       (seasonRes?.Episodes || []).forEach(ep => {
         const eNum = parseInt(ep.Episode, 10);
         const val = parseFloat(ep.imdbRating);
-        if (sNum && eNum && !isNaN(val) && val > 0) {
+        if (eNum && !isNaN(val) && val > 0) {
+          seasonImdbByEp[eNum] = val;
           imdbMap["s" + sNum + "_e" + eNum] = val;
         }
       });
+
+      const tmdbSeason = seasonsData[idx];
+      (tmdbSeason?.episodes || []).forEach(ep => {
+        const eNum = ep.episode_number;
+        if (!seasonImdbByEp[eNum] && imdbId) {
+          missingLookups.push({ sNum, eNum });
+        }
+      });
     });
+
+    if (missingLookups.length > 0 && missingLookups.length <= 20) {
+      const epResults = await Promise.all(
+        missingLookups.map(({ sNum, eNum }) =>
+          fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId) + "&Season=" + sNum + "&Episode=" + eNum)
+        )
+      );
+      epResults.forEach((epRes, i) => {
+        const val = parseFloat(epRes?.imdbRating);
+        if (!isNaN(val) && val > 0) {
+          const { sNum, eNum } = missingLookups[i];
+          imdbMap["s" + sNum + "_e" + eNum] = val;
+        }
+      });
+    }
 
     document.getElementById("mediaSub").textContent = validSeasons.length + " Seasons - Click any episode to rate";
     currentMedia = { type: "tv", id, details, seasons: seasonsData, imdbMap, sgMap, sgAttributionUrl };
@@ -413,7 +442,7 @@ function renderHeatmap() {
     if (viewMode === "tmdb") {
       score = currentMedia.details.vote_average;
     } else if (viewMode === "imdb") {
-      score = currentMedia.imdbScore;
+      score = currentMedia.imdbScore ?? currentMedia.details.vote_average;
     } else if (viewMode === "user") {
       score = userRatings[rKey];
     }
@@ -439,7 +468,7 @@ function renderHeatmap() {
       if (viewMode === "tmdb") {
         score = ep.vote_average;
       } else if (viewMode === "imdb") {
-        score = currentMedia.imdbMap?.[seKey];
+        score = currentMedia.imdbMap?.[seKey] ?? currentMedia.sgMap?.[seKey] ?? ep.vote_average;
       } else if (viewMode === "sg") {
         score = currentMedia.sgMap?.[seKey];
       } else if (viewMode === "user") {
