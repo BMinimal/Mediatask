@@ -210,11 +210,25 @@ document.getElementById("submitSignIn")?.addEventListener("click", async () => {
 });
 
 document.getElementById("googleLoginBtn")?.addEventListener("click", async () => {
-  if (supabase) await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin + window.location.pathname } });
+  if (!sbClient) {
+    alert("Supabase is not configured (config.js missing). Running in guest mode.");
+    return;
+  }
+  await sbClient.auth.signInWithOAuth({ 
+    provider: 'google', 
+    options: { redirectTo: window.location.origin + window.location.pathname } 
+  });
 });
 
 document.getElementById("appleLoginBtn")?.addEventListener("click", async () => {
-  if (supabase) await supabase.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: window.location.origin + window.location.pathname } });
+  if (!sbClient) {
+    alert("Supabase is not configured (config.js missing). Running in guest mode.");
+    return;
+  }
+  await sbClient.auth.signInWithOAuth({ 
+    provider: 'apple', 
+    options: { redirectTo: window.location.origin + window.location.pathname } 
+  });
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
