@@ -1,10 +1,15 @@
 const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
 
-const supabase = window.supabase.createClient(
-  window.SUPABASE_CONFIG.URL,
-  window.SUPABASE_CONFIG.ANON_KEY
-);
+let supabase = null;
+if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.URL && window.SUPABASE_CONFIG.ANON_KEY) {
+  supabase = window.supabase.createClient(
+    window.SUPABASE_CONFIG.URL,
+    window.SUPABASE_CONFIG.ANON_KEY
+  );
+} else {
+  console.warn("config.js not found or incomplete. Running in local/guest mode without Supabase.");
+}
 
 let currentUser = null;
 let userProfileData = null;
@@ -14,6 +19,7 @@ let viewMode = "tmdb";
 let activeRateKey = null;
 
 async function initAuth() {
+  if (!supabase) return;
   const { data: { session } } = await supabase.auth.getSession();
   if (session) {
     currentUser = session.user;
@@ -37,7 +43,7 @@ async function initAuth() {
 }
 
 async function fetchUserProfile() {
-  if (!currentUser) return;
+  if (!supabase || !currentUser) return;
   const { data, error } = await supabase
     .from('profiles')
     .select('username, avatar_url')
@@ -85,7 +91,7 @@ function updateAuthUI() {
 }
 
 async function fetchCloudRatings() {
-  if (!currentUser) return;
+  if (!supabase || !currentUser) return;
   const { data, error } = await supabase
     .from('user_ratings')
     .select('media_key, score')
@@ -111,7 +117,7 @@ function getUserRatings() {
 }
 
 async function saveUserRating(key, score) {
-  if (currentUser) {
+  if (supabase && currentUser) {
     if (score === null) {
       delete cloudRatings[key];
       await supabase.from('user_ratings').delete().match({ user_id: currentUser.id, media_key: key });
@@ -170,6 +176,11 @@ tabSignUp?.addEventListener("click", () => {
 });
 
 document.getElementById("submitSignUp")?.addEventListener("click", async () => {
+  if (!supabase) {
+    alert("Supabase is not configured. Please set up your environment configuration.");
+    return;
+  }
+
   const username = document.getElementById("signupUsername").value.trim();
   const avatar_url = document.getElementById("signupAvatar").value.trim();
   const email = document.getElementById("signupEmail").value.trim();
@@ -207,6 +218,11 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
 });
 
 document.getElementById("submitSignIn")?.addEventListener("click", async () => {
+  if (!supabase) {
+    alert("Supabase is not configured.");
+    return;
+  }
+
   const email = document.getElementById("signinEmail").value.trim();
   const password = document.getElementById("signinPassword").value;
 
@@ -224,6 +240,10 @@ document.getElementById("submitSignIn")?.addEventListener("click", async () => {
 });
 
 document.getElementById("googleLoginBtn")?.addEventListener("click", async () => {
+  if (!supabase) {
+    alert("Supabase is not configured.");
+    return;
+  }
   await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin + window.location.pathname }
@@ -231,6 +251,10 @@ document.getElementById("googleLoginBtn")?.addEventListener("click", async () =>
 });
 
 document.getElementById("appleLoginBtn")?.addEventListener("click", async () => {
+  if (!supabase) {
+    alert("Supabase is not configured.");
+    return;
+  }
   await supabase.auth.signInWithOAuth({
     provider: 'apple',
     options: { redirectTo: window.location.origin + window.location.pathname }
@@ -238,7 +262,9 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
 });
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
-  await supabase.auth.signOut();
+  if (supabase) {
+    await supabase.auth.signOut();
+  }
 });
 
 // --- Core Media & App Functionality ---
