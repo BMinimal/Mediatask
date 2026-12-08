@@ -389,8 +389,21 @@ main.container,
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: clamp(1.35rem, 2.5vw, 2.25rem);
+  overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.profile-banner-bg {
+  width: 100%;
+  height: clamp(140px, 20vw, 230px);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.profile-page-body {
+  padding: clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
 .profile-page-top {
@@ -846,7 +859,6 @@ body.compact-overviews .ep-row-overview {
   color: var(--text-secondary);
 }
 
-/* Modals */
 .modal {
   position: fixed;
   inset: 0;
