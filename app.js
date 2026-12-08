@@ -2,6 +2,14 @@ const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
 const SETTINGS_STORAGE_KEY = "mediatask_settings";
 
+const ALLOWED_MEDIA_TYPES = new Map([
+  ["image/gif", "gif"],
+  ["image/webp", "webp"],
+  ["image/png", "png"],
+  ["image/jpeg", "jpg"]
+]);
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+
 let sbClient = null;
 if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.URL && window.SUPABASE_CONFIG.ANON_KEY) {
   sbClient = window.supabase.createClient(
@@ -133,7 +141,63 @@ function applyAppSettings() {
   }
 }
 
-/* Auth & Profile */
+function withCacheBust(url) {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set("v", String(Date.now()));
+    return parsed.toString();
+  } catch (_e) {
+    return `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
+  }
+}
+
+function sanitizeAssetUrl(url) {
+  if (!url) return null;
+  const trimmed = String(url).trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+async function uploadProfileAsset(file, kind) {
+  if (!file) return null;
+  if (!sbClient || !currentUser) {
+    throw new Error("Sign in with Supabase to upload images.");
+  }
+
+  const ext = ALLOWED_MEDIA_TYPES.get(file.type);
+  if (!ext) {
+    throw new Error("Unsupported file type. Please choose a GIF, WebP, PNG, or JPEG.");
+  }
+  if (file.size > MAX_MEDIA_BYTES) {
+    throw new Error("File is too large. Maximum size is 5 MB.");
+  }
+
+  const filePath = `${currentUser.id}/${kind}-${Date.now()}.${ext}`;
+  const { error: uploadError } = await sbClient.storage
+    .from("profile-media")
+    .upload(filePath, file, {
+      contentType: file.type,
+      cacheControl: "3600",
+      upsert: false
+    });
+
+  if (uploadError) {
+    throw new Error(uploadError.message);
+  }
+
+  const { data } = sbClient.storage.from("profile-media").getPublicUrl(filePath);
+  return withCacheBust(data.publicUrl);
+}
+
 async function initAuth() {
   if (!sbClient) return;
   const { data: { session } } = await sbClient.auth.getSession();
@@ -170,7 +234,7 @@ async function fetchUserProfile() {
 
   const { data, error } = await sbClient
     .from("profiles")
-    .select("username, avatar_url")
+    .select("username, avatar_url, banner_url")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -194,13 +258,15 @@ async function fetchUserProfile() {
 
   userProfileData = {
     username: fallbackUsername,
-    avatar_url: fallbackAvatar
+    avatar_url: fallbackAvatar,
+    banner_url: null
   };
 
   await sbClient.from("profiles").upsert({
     id: currentUser.id,
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
+    banner_url: null,
     updated_at: new Date().toISOString()
   });
 }
@@ -307,7 +373,7 @@ async function resolveProfileBySlug(slug) {
     if (uuidRegex.test(clean)) {
       const { data } = await sbClient
         .from("profiles")
-        .select("id, username, avatar_url")
+        .select("id, username, avatar_url, banner_url")
         .eq("id", clean)
         .maybeSingle();
       if (data) return data;
@@ -317,12 +383,21 @@ async function resolveProfileBySlug(slug) {
       target_username: clean
     });
     if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
-      return rpcData[0];
+      const found = rpcData[0];
+      if (!("banner_url" in found)) {
+        const { data: fullRow } = await sbClient
+          .from("profiles")
+          .select("banner_url")
+          .eq("id", found.id)
+          .maybeSingle();
+        found.banner_url = fullRow?.banner_url || null;
+      }
+      return found;
     }
 
     const { data: directData } = await sbClient
       .from("profiles")
-      .select("id, username, avatar_url")
+      .select("id, username, avatar_url, banner_url")
       .ilike("username", clean)
       .maybeSingle();
     if (directData) return directData;
@@ -334,7 +409,8 @@ async function resolveProfileBySlug(slug) {
       return {
         id: currentUser.id,
         username: myName,
-        avatar_url: userProfileData?.avatar_url || null
+        avatar_url: userProfileData?.avatar_url || null,
+        banner_url: userProfileData?.banner_url || null
       };
     }
   }
@@ -345,6 +421,7 @@ async function resolveProfileBySlug(slug) {
 async function renderProfilePage(slug) {
   const usernameEl = document.getElementById("profilePageUsername");
   const urlTextEl = document.getElementById("profilePageUrlText");
+  const bannerEl = document.getElementById("profileBanner");
   const avatarEl = document.getElementById("profilePageAvatar");
   const fallbackEl = document.getElementById("profilePageAvatarFallback");
   const editBtn = document.getElementById("editOwnProfileBtn");
@@ -363,6 +440,7 @@ async function renderProfilePage(slug) {
   usernameEl.textContent = decodedSlug;
   ratingsListEl.innerHTML = '<p class="friends-empty">Loading profile...</p>';
   editBtn?.classList.add("hidden");
+  if (bannerEl) bannerEl.style.backgroundImage = "";
 
   const targetProfile = await resolveProfileBySlug(decodedSlug);
 
@@ -380,7 +458,7 @@ async function renderProfilePage(slug) {
     ratingsListEl.innerHTML =
       '<p class="friends-empty">No public profile found for "' +
       decodedSlug +
-      '". Make sure your Supabase profiles table allows reading public profiles.</p>';
+      '".</p>';
     return;
   }
 
@@ -390,8 +468,20 @@ async function renderProfilePage(slug) {
     urlTextEl.textContent = `${window.location.origin}${buildAppUrl(slugifyUsername(displayName))}`;
   }
 
-  if (targetProfile.avatar_url && avatarEl) {
-    avatarEl.src = targetProfile.avatar_url;
+  const safeBanner = sanitizeAssetUrl(targetProfile.banner_url);
+  if (bannerEl) {
+    if (safeBanner) {
+      bannerEl.style.backgroundImage =
+        `linear-gradient(180deg, rgba(12, 15, 22, 0.25) 0%, rgba(20, 25, 35, 0.92) 100%), url("${safeBanner}")`;
+    } else {
+      bannerEl.style.backgroundImage =
+        "linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(28, 35, 49, 0.95))";
+    }
+  }
+
+  const safeAvatar = sanitizeAssetUrl(targetProfile.avatar_url);
+  if (safeAvatar && avatarEl) {
+    avatarEl.src = safeAvatar;
     avatarEl.alt = `${displayName}'s avatar`;
     avatarEl.classList.remove("hidden");
     fallbackEl?.classList.add("hidden");
@@ -522,7 +612,10 @@ function closeProfileDropdown() {
 
 function openProfileEditModal() {
   const usernameInput = document.getElementById("profileUsernameInput");
+  const avatarFileInput = document.getElementById("profileAvatarFileInput");
   const avatarInput = document.getElementById("profileAvatarInput");
+  const bannerFileInput = document.getElementById("profileBannerFileInput");
+  const bannerInput = document.getElementById("profileBannerInput");
   const emailText = document.getElementById("profileEmailText");
 
   if (emailText) {
@@ -531,8 +624,13 @@ function openProfileEditModal() {
   if (usernameInput) {
     usernameInput.value = userProfileData?.username || "";
   }
+  if (avatarFileInput) avatarFileInput.value = "";
   if (avatarInput) {
     avatarInput.value = userProfileData?.avatar_url || "";
+  }
+  if (bannerFileInput) bannerFileInput.value = "";
+  if (bannerInput) {
+    bannerInput.value = userProfileData?.banner_url || "";
   }
   profileModal?.classList.remove("hidden");
 }
@@ -579,31 +677,59 @@ document.getElementById("menuProfileBtn")?.addEventListener("click", async () =>
 });
 
 document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
+  const saveBtn = document.getElementById("saveProfileBtn");
   const newUsername = document.getElementById("profileUsernameInput")?.value.trim() || "";
-  const newAvatar = document.getElementById("profileAvatarInput")?.value.trim() || null;
+  const avatarFile = document.getElementById("profileAvatarFileInput")?.files?.[0] || null;
+  const bannerFile = document.getElementById("profileBannerFileInput")?.files?.[0] || null;
+  let avatarUrl = sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "");
+  let bannerUrl = sanitizeAssetUrl(document.getElementById("profileBannerInput")?.value || "");
 
-  userProfileData = {
-    username: newUsername || currentUser?.email || "User",
-    avatar_url: newAvatar
-  };
-  updateAuthUI();
-
-  if (sbClient && currentUser) {
-    const { error } = await sbClient.from("profiles").upsert({
-      id: currentUser.id,
-      username: userProfileData.username,
-      avatar_url: userProfileData.avatar_url,
-      updated_at: new Date().toISOString()
-    });
-    if (error) {
-      alert("Could not save profile: " + error.message);
-      return;
+  try {
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Uploading...";
     }
-  }
-  profileModal?.classList.add("hidden");
 
-  if (activeProfileSlug) {
-    await navigateToProfile(userProfileData.username, true);
+    if (avatarFile) {
+      avatarUrl = await uploadProfileAsset(avatarFile, "avatar");
+    }
+    if (bannerFile) {
+      bannerUrl = await uploadProfileAsset(bannerFile, "banner");
+    }
+
+    userProfileData = {
+      username: newUsername || currentUser?.email || "User",
+      avatar_url: avatarUrl,
+      banner_url: bannerUrl
+    };
+    updateAuthUI();
+
+    if (sbClient && currentUser) {
+      const { error } = await sbClient.from("profiles").upsert({
+        id: currentUser.id,
+        username: userProfileData.username,
+        avatar_url: userProfileData.avatar_url,
+        banner_url: userProfileData.banner_url,
+        updated_at: new Date().toISOString()
+      });
+      if (error) {
+        alert("Could not save profile: " + error.message);
+        return;
+      }
+    }
+
+    profileModal?.classList.add("hidden");
+
+    if (activeProfileSlug) {
+      await navigateToProfile(userProfileData.username, true);
+    }
+  } catch (err) {
+    alert(err.message || "Could not update profile.");
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save Profile";
+    }
   }
 });
 
@@ -611,6 +737,7 @@ document.getElementById("closeProfileModalBtn")?.addEventListener("click", () =>
   profileModal?.classList.add("hidden");
 });
 
+/* Friends / Following / Followers (middle) */
 function setSocialStatus(msg, isError = false) {
   const el = document.getElementById("socialStatusMsg");
   if (!el) return;
@@ -921,7 +1048,6 @@ document.getElementById("closeFriendsModalBtn")?.addEventListener("click", () =>
   friendsModal?.classList.add("hidden");
 });
 
-// Settings (bottom)
 document.getElementById("menuSettingsBtn")?.addEventListener("click", () => {
   closeProfileDropdown();
   applyAppSettings();
@@ -997,7 +1123,7 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
 
   if (data?.user) {
     await sbClient.from("profiles").upsert({
-      id: data.user.id, username, avatar_url: null, updated_at: new Date().toISOString()
+      id: data.user.id, username, avatar_url: null, banner_url: null, updated_at: new Date().toISOString()
     });
   }
 
