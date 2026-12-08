@@ -457,10 +457,20 @@ main.container,
 }
 
 .profile-url-caption {
-  margin: 0 0 1rem;
+  margin: 0 0 0.85rem;
   font-size: 0.85rem;
   color: var(--text-secondary);
   word-break: break-all;
+}
+
+.profile-bio {
+  margin: 0 0 1rem;
+  max-width: 62ch;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .profile-stats-row {
@@ -1022,12 +1032,25 @@ body.compact-overviews .ep-row-overview {
   margin-bottom: 1rem;
 }
 
-.auth-form input {
+.auth-form input,
+.auth-form textarea {
   padding: 0.55rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--bg-input);
   color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.auth-form textarea {
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.auth-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .oauth-row {
