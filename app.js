@@ -44,20 +44,42 @@ async function initAuth() {
 
 async function fetchUserProfile() {
   if (!sbClient || !currentUser) return;
-  const { data, error } = await sbClient
-    .from('profiles')
-    .select('username, avatar_url')
-    .eq('id', currentUser.id)
-    .single();
 
-  if (!error && data) {
-    userProfileData = data;
-  } else {
-    userProfileData = {
-      username: currentUser.email.split('@')[0],
-      avatar_url: null
-    };
+  const { data, error } = await sbClient
+    .from("profiles")
+    .select("username, avatar_url")
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Failed to fetch user profile:", error.message);
   }
+
+  if (data) {
+    userProfileData = data;
+    return;
+  }
+
+  const meta = currentUser.user_metadata || {};
+  const fallbackUsername =
+    meta.user_name ||
+    meta.preferred_username ||
+    meta.full_name ||
+    meta.name ||
+    (currentUser.email ? currentUser.email.split("@")[0] : "User");
+  const fallbackAvatar = meta.avatar_url || meta.picture || null;
+
+  userProfileData = {
+    username: fallbackUsername,
+    avatar_url: fallbackAvatar
+  };
+
+  await sbClient.from("profiles").upsert({
+    id: currentUser.id,
+    username: fallbackUsername,
+    avatar_url: fallbackAvatar,
+    updated_at: new Date().toISOString()
+  });
 }
 
 function updateAuthUI() {
