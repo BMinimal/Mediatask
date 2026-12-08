@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -114,48 +114,52 @@
         <div id="chartFooter"></div>
       </div>
     </section>
-    
+
     <section id="profileView" class="hidden">
       <div class="profile-page-card">
-        <div class="profile-page-top">
-          <button type="button" id="backFromProfileBtn" class="btn-secondary">← Back to Home</button>
-          <div class="profile-page-actions">
-            <button type="button" id="copyProfileUrlBtn" class="btn-secondary">Copy Link</button>
-            <button type="button" id="editOwnProfileBtn" class="btn hidden">Edit Profile</button>
-          </div>
-        </div>
+        <div id="profileBanner" class="profile-banner-bg"></div>
 
-        <div class="profile-banner">
-          <img id="profilePageAvatar" src="" alt="" class="profile-page-avatar hidden" />
-          <div id="profilePageAvatarFallback" class="profile-page-avatar-fallback">?</div>
-          <div class="profile-banner-meta">
-            <h1 id="profilePageUsername">Loading profile...</h1>
-            <p id="profilePageUrlText" class="profile-url-caption"></p>
-            <div class="profile-stats-row">
-              <div class="profile-stat">
-                <strong id="profileStatRatings">0</strong>
-                <span>Ratings</span>
-              </div>
-              <div class="profile-stat">
-                <strong id="profileStatFriends">0</strong>
-                <span>Friends</span>
-              </div>
-              <div class="profile-stat">
-                <strong id="profileStatFollowing">0</strong>
-                <span>Following</span>
-              </div>
-              <div class="profile-stat">
-                <strong id="profileStatFollowers">0</strong>
-                <span>Followers</span>
+        <div class="profile-page-body">
+          <div class="profile-page-top">
+            <button type="button" id="backFromProfileBtn" class="btn-secondary">← Back to Home</button>
+            <div class="profile-page-actions">
+              <button type="button" id="copyProfileUrlBtn" class="btn-secondary">Copy Link</button>
+              <button type="button" id="editOwnProfileBtn" class="btn hidden">Edit Profile</button>
+            </div>
+          </div>
+
+          <div class="profile-banner">
+            <img id="profilePageAvatar" src="" alt="" class="profile-page-avatar hidden" />
+            <div id="profilePageAvatarFallback" class="profile-page-avatar-fallback">?</div>
+            <div class="profile-banner-meta">
+              <h1 id="profilePageUsername">Loading profile...</h1>
+              <p id="profilePageUrlText" class="profile-url-caption"></p>
+              <div class="profile-stats-row">
+                <div class="profile-stat">
+                  <strong id="profileStatRatings">0</strong>
+                  <span>Ratings</span>
+                </div>
+                <div class="profile-stat">
+                  <strong id="profileStatFriends">0</strong>
+                  <span>Friends</span>
+                </div>
+                <div class="profile-stat">
+                  <strong id="profileStatFollowing">0</strong>
+                  <span>Following</span>
+                </div>
+                <div class="profile-stat">
+                  <strong id="profileStatFollowers">0</strong>
+                  <span>Followers</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="profile-ratings-section">
-          <h2>Saved Ratings</h2>
-          <div id="profileRatingsList" class="profile-ratings-list">
-            <p class="friends-empty">Loading ratings...</p>
+          <div class="profile-ratings-section">
+            <h2>Saved Ratings</h2>
+            <div id="profileRatingsList" class="profile-ratings-list">
+              <p class="friends-empty">Loading ratings...</p>
+            </div>
           </div>
         </div>
       </div>
@@ -227,13 +231,24 @@
 
   <div id="profileModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Profile</h3>
+      <h3>Edit Profile</h3>
       <p id="profileEmailText" class="modal-subtext"></p>
       <div class="auth-form">
         <label for="profileUsernameInput">Username</label>
         <input type="text" id="profileUsernameInput" placeholder="Enter display name" />
-        <label for="profileAvatarInput">Avatar URL</label>
+
+        <label for="profileAvatarFileInput">Upload Avatar (GIF, WebP, PNG, JPG — max 5 MB)</label>
+        <input type="file" id="profileAvatarFileInput" accept="image/gif,image/webp,image/png,image/jpeg" />
+
+        <label for="profileAvatarInput">Or Avatar Image / GIF URL</label>
         <input type="url" id="profileAvatarInput" placeholder="https://..." />
+
+        <label for="profileBannerFileInput">Upload Banner (GIF, WebP, PNG, JPG — max 5 MB)</label>
+        <input type="file" id="profileBannerFileInput" accept="image/gif,image/webp,image/png,image/jpeg" />
+
+        <label for="profileBannerInput">Or Banner Image / GIF URL</label>
+        <input type="url" id="profileBannerInput" placeholder="https://..." />
+
         <button type="button" id="saveProfileBtn" class="btn">Save Profile</button>
       </div>
       <div class="modal-actions">
@@ -288,7 +303,6 @@
     </div>
   </div>
 
-  <!-- Settings Modal -->
   <div id="settingsModal" class="modal hidden">
     <div class="modal-card">
       <h3>Settings</h3>
@@ -325,6 +339,6 @@
       }
     })();
   </script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
