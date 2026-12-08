@@ -1,11 +1,73 @@
 const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
 
+const supabase = window.supabase.createClient(
+  window.SUPABASE_CONFIG.URL,
+  window.SUPABASE_CONFIG.ANON_KEY
+);
+
+let currentUser = null;
+let cloudRatings = {};
 let currentMedia = null;
 let viewMode = "tmdb";
 let activeRateKey = null;
 
+async function initAuth() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    updateAuthUI();
+    await fetchCloudRatings();
+  }
+
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    currentUser = session ? session.user : null;
+    updateAuthUI();
+    if (currentUser) {
+      await fetchCloudRatings();
+    } else {
+      cloudRatings = {};
+    }
+    renderHeatmap();
+  });
+}
+
+function updateAuthUI() {
+  const loginBtn = document.getElementById("loginBtn");
+  const userProfile = document.getElementById("userProfile");
+  const userEmail = document.getElementById("userEmail");
+
+  if (!loginBtn || !userProfile) return;
+
+  if (currentUser) {
+    loginBtn.classList.add("hidden");
+    userProfile.classList.remove("hidden");
+    userEmail.textContent = currentUser.email;
+  } else {
+    loginBtn.classList.remove("hidden");
+    userProfile.classList.add("hidden");
+  }
+}
+
+async function fetchCloudRatings() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from('user_ratings')
+    .select('media_key, score')
+    .eq('user_id', currentUser.id);
+
+  if (!error && data) {
+    cloudRatings = {};
+    data.forEach(row => {
+      cloudRatings[row.media_key] = row.score;
+    });
+  }
+}
+
 function getUserRatings() {
+  if (currentUser) {
+    return cloudRatings;
+  }
   try {
     return JSON.parse(localStorage.getItem("mediatask_ratings") || "{}");
   } catch (e) {
@@ -13,15 +75,58 @@ function getUserRatings() {
   }
 }
 
-function saveUserRating(key, score) {
-  const data = getUserRatings();
-  if (score === null) {
-    delete data[key];
+async function saveUserRating(key, score) {
+  if (currentUser) {
+    if (score === null) {
+      delete cloudRatings[key];
+      await supabase.from('user_ratings').delete().match({ user_id: currentUser.id, media_key: key });
+    } else {
+      cloudRatings[key] = score;
+      await supabase.from('user_ratings').upsert({
+        user_id: currentUser.id,
+        media_key: key,
+        score: score,
+        updated_at: new Date()
+      }, { onConflict: 'user_id,media_key' });
+    }
   } else {
-    data[key] = score;
+    const data = getUserRatings();
+    if (score === null) {
+      delete data[key];
+    } else {
+      data[key] = score;
+    }
+    localStorage.setItem("mediatask_ratings", JSON.stringify(data));
   }
-  localStorage.setItem("mediatask_ratings", JSON.stringify(data));
 }
+
+const loginModal = document.getElementById("loginModal");
+const loginBtn = document.getElementById("loginBtn");
+if (loginBtn && loginModal) {
+  loginBtn.onclick = () => loginModal.classList.remove("hidden");
+  const closeBtn = document.getElementById("closeLoginModalBtn");
+  if (closeBtn) {
+    closeBtn.onclick = () => loginModal.classList.add("hidden");
+  }
+}
+
+document.getElementById("googleLoginBtn")?.addEventListener("click", async () => {
+  await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+});
+
+document.getElementById("appleLoginBtn")?.addEventListener("click", async () => {
+  await supabase.auth.signInWithOAuth({
+    provider: 'apple',
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+});
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  await supabase.auth.signOut();
+});
 
 function getScoreColor(score) {
   if (!score || score <= 0) return null;
@@ -243,7 +348,7 @@ function renderHeatmap() {
     return;
   }
 
-    let html = '<div class="heatmap-grid">';
+  let html = '<div class="heatmap-grid">';
   currentMedia.seasons.forEach(function (season) {
     html += '<div class="season-row"><div class="season-head">S' + season.season_number + '</div>';
     (season.episodes || []).forEach(function (ep) {
@@ -307,8 +412,8 @@ for (let i = 1; i <= 10; i++) {
   const btn = document.createElement("button");
   btn.className = "score-btn";
   btn.textContent = i;
-  btn.onclick = function () {
-    saveUserRating(activeRateKey, i);
+  btn.onclick = async function () {
+    await saveUserRating(activeRateKey, i);
     setMode("user");
     rateModal.classList.add("hidden");
   };
@@ -326,8 +431,8 @@ function openRateModal(key, title, overview) {
   rateModal.classList.remove("hidden");
 }
 
-document.getElementById("clearRatingBtn").onclick = function () {
-  saveUserRating(activeRateKey, null);
+document.getElementById("clearRatingBtn").onclick = async function () {
+  await saveUserRating(activeRateKey, null);
   rateModal.classList.add("hidden");
   renderHeatmap();
 };
@@ -394,4 +499,5 @@ async function loadHomeRows() {
   renderPosterRow("rowAnime", animeData.results, "tv");
 }
 
+initAuth();
 loadHomeRows();
