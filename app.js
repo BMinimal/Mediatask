@@ -617,7 +617,11 @@ function openProfileEditModal() {
   const bannerFileInput = document.getElementById("profileBannerFileInput");
   const bannerInput = document.getElementById("profileBannerInput");
   const emailText = document.getElementById("profileEmailText");
+  const bioInput = document.getElementById("profileBioInput");
 
+  if (bioInput) {
+    bioInput.value = userProfileData?.bio || "";
+  }
   if (emailText) {
     emailText.textContent = currentUser?.email ? `Signed in as ${currentUser.email}` : "Guest session";
   }
@@ -679,6 +683,7 @@ document.getElementById("menuProfileBtn")?.addEventListener("click", async () =>
 document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
   const saveBtn = document.getElementById("saveProfileBtn");
   const newUsername = document.getElementById("profileUsernameInput")?.value.trim() || "";
+  const newBio = (document.getElementById("profileBioInput")?.value || "").trim().slice(0, 240);
   const avatarFile = document.getElementById("profileAvatarFileInput")?.files?.[0] || null;
   const bannerFile = document.getElementById("profileBannerFileInput")?.files?.[0] || null;
   let avatarUrl = sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "");
@@ -700,16 +705,18 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
     userProfileData = {
       username: newUsername || currentUser?.email || "User",
       avatar_url: avatarUrl,
-      banner_url: bannerUrl
+      banner_url: bannerUrl,
+      bio: newBio
     };
-    updateAuthUI();
+updateAuthUI();
 
-    if (sbClient && currentUser) {
+   if (sbClient && currentUser) {
       const { error } = await sbClient.from("profiles").upsert({
         id: currentUser.id,
         username: userProfileData.username,
         avatar_url: userProfileData.avatar_url,
         banner_url: userProfileData.banner_url,
+        bio: userProfileData.bio,
         updated_at: new Date().toISOString()
       });
       if (error) {
@@ -717,7 +724,6 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
         return;
       }
     }
-
     profileModal?.classList.add("hidden");
 
     if (activeProfileSlug) {
@@ -737,7 +743,6 @@ document.getElementById("closeProfileModalBtn")?.addEventListener("click", () =>
   profileModal?.classList.add("hidden");
 });
 
-/* Friends / Following / Followers (middle) */
 function setSocialStatus(msg, isError = false) {
   const el = document.getElementById("socialStatusMsg");
   if (!el) return;
