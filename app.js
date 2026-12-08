@@ -267,8 +267,6 @@ document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   }
 });
 
-// --- Core Media & App Functionality ---
-
 function getScoreColor(score) {
   if (!score || score <= 0) return null;
   if (score >= 9.0) return "#10b981";
@@ -623,15 +621,19 @@ function renderPosterRow(containerId, items, mediaType) {
 }
 
 async function loadHomeRows() {
-  const [showsData, moviesData, animeData] = await Promise.all([
-    fetchAPI("tmdb", "/tv/top_rated?language=en-US&page=1"),
-    fetchAPI("tmdb", "/movie/top_rated?language=en-US&page=1"),
-    fetchAPI("tmdb", "/discover/tv?with_genres=16&with_original_language=ja&sort_by=vote_average.desc&vote_count.gte=500&page=1")
-  ]);
+  try {
+    const [showsData, moviesData, animeData] = await Promise.all([
+      fetchAPI("tmdb", "/tv/top_rated?language=en-US&page=1"),
+      fetchAPI("tmdb", "/movie/top_rated?language=en-US&page=1"),
+      fetchAPI("tmdb", "/discover/tv?with_genres=16&with_original_language=ja&sort_by=vote_average.desc&vote_count.gte=500&page=1")
+    ]);
 
-  renderPosterRow("rowShows", showsData.results, "tv");
-  renderPosterRow("rowMovies", moviesData.results, "movie");
-  renderPosterRow("rowAnime", animeData.results, "tv");
+    renderPosterRow("rowShows", showsData.results || [], "tv");
+    renderPosterRow("rowMovies", moviesData.results || [], "movie");
+    renderPosterRow("rowAnime", animeData.results || [], "tv");
+  } catch (err) {
+    console.error("Failed to load home rows:", err);
+  }
 }
 
 initAuth();
