@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -64,11 +64,6 @@
           <button type="button" id="modeUser" class="toggle-btn">My Ratings</button>
         </div>
 
-        <div class="season-picker">
-          <label for="seasonSelect">Season:</label>
-          <select id="seasonSelect" aria-label="Select season"></select>
-        </div>
-
         <button type="button" id="exportBtn" class="btn">Download PNG</button>
       </div>
 
@@ -94,6 +89,7 @@
     </section>
   </main>
 
+  <!-- Rate Episode / Movie Modal -->
   <div id="rateModal" class="modal hidden">
     <div class="modal-card">
       <h3 id="modalEpTitle"></h3>
@@ -158,6 +154,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
