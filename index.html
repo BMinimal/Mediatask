@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask — TV, Movie, & Anime</title>
   <link rel="stylesheet" href="style.css?v=2" />
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <header class="navbar">
@@ -13,9 +14,21 @@
       <span class="brand-dot"></span>
       <span>Mediatask</span>
     </div>
+
     <div class="search-wrap">
       <input type="text" id="searchInput" placeholder="Search any TV show or movie..." autocomplete="off" />
       <div id="searchResults" class="search-dropdown hidden"></div>
+    </div>
+
+    <div id="authSection" style="display: flex; align-items: center; gap: 8px;">
+      <button id="openSignInBtn" class="btn-secondary">Sign In</button>
+      <button id="openSignUpBtn" class="btn-primary">Sign Up</button>
+
+      <div id="userProfile" class="hidden" style="display: flex; align-items: center; gap: 10px;">
+        <img id="userAvatar" src="" alt="" class="hidden" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border);" />
+        <span id="userDisplay" style="font-size: 0.85rem; font-weight: 600;"></span>
+        <button id="logoutBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">Sign Out</button>
+      </div>
     </div>
   </header>
 
@@ -95,6 +108,42 @@
       <div class="modal-actions">
         <button id="clearRatingBtn" class="btn-secondary">Clear Rating</button>
         <button id="closeModalBtn" class="btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="mode-toggle" style="margin-bottom: 18px; display: flex; width: 100%;">
+        <button id="tabSignIn" class="toggle-btn active" style="flex: 1;">Sign In</button>
+        <button id="tabSignUp" class="toggle-btn" style="flex: 1;">Sign Up</button>
+      </div>
+
+      <div id="signInForm">
+        <h3 style="margin-top: 0;">Welcome Back</h3>
+        <input type="email" id="signinEmail" placeholder="Email address" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <input type="password" id="signinPassword" placeholder="Password" style="width: 100%; margin-bottom: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <button id="submitSignIn" class="btn-primary" style="width: 100%; padding: 10px;">Sign In</button>
+      </div>
+
+      <div id="signUpForm" class="hidden">
+        <h3 style="margin-top: 0;">Create Account</h3>
+        <input type="text" id="signupUsername" placeholder="Username" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <input type="url" id="signupAvatar" placeholder="Profile Picture URL (Optional)" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <input type="email" id="signupEmail" placeholder="Email address" style="width: 100%; margin-bottom: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <input type="password" id="signupPassword" placeholder="Password (min 6 characters)" style="width: 100%; margin-bottom: 14px; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text);" />
+        <button id="submitSignUp" class="btn-primary" style="width: 100%; padding: 10px;">Create Account</button>
+      </div>
+
+      <div style="text-align: center; margin: 14px 0; color: var(--muted); font-size: 0.8rem;">OR CONTINUE WITH</div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button id="googleLoginBtn" class="export-btn" style="background: #fff; color: #000; border: 1px solid #ccc; width: 100%;">Continue with Google</button>
+        <button id="appleLoginBtn" class="export-btn" style="background: #000; color: #fff; border: 1px solid #333; width: 100%;">Continue with Apple</button>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 16px; justify-content: center;">
+        <button id="closeAuthModalBtn" class="btn-secondary">Cancel</button>
       </div>
     </div>
   </div>
