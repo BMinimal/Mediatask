@@ -28,7 +28,7 @@ async function initAuth() {
     await fetchCloudRatings();
   }
 
-  sbClient.auth.onAuthStateChange(async (event, session) => {
+  sbClient.auth.onAuthStateChange(async (_event, session) => {
     currentUser = session ? session.user : null;
     if (currentUser) {
       await fetchUserProfile();
@@ -133,7 +133,7 @@ function getUserRatings() {
   }
   try {
     return JSON.parse(localStorage.getItem("mediatask_ratings") || "{}");
-  } catch (e) {
+  } catch (_e) {
     return {};
   }
 }
@@ -272,7 +272,7 @@ async function fetchAPI(source, path) {
   try {
     const res = await fetch(WORKER_URL + "/?source=" + source + "&path=" + encodeURIComponent(path));
     return await res.json();
-  } catch (err) {
+  } catch (_err) {
     return {};
   }
 }
@@ -281,7 +281,7 @@ const searchInput = document.getElementById("searchInput");
 const searchResults = document.getElementById("searchResults");
 let searchTimer = null;
 
-searchInput.addEventListener("input", function () {
+searchInput?.addEventListener("input", function () {
   clearTimeout(searchTimer);
   const q = searchInput.value.trim();
   if (!q) { searchResults.classList.add("hidden"); return; }
@@ -302,7 +302,7 @@ searchInput.addEventListener("input", function () {
   }, 300);
 });
 
-searchResults.addEventListener("click", function (e) {
+searchResults?.addEventListener("click", function (e) {
   const row = e.target.closest(".search-item");
   if (!row) return;
   searchResults.classList.add("hidden");
@@ -310,9 +310,29 @@ searchResults.addEventListener("click", function (e) {
   loadMedia(row.dataset.type, row.dataset.id);
 });
 
-document.getElementById("homeBtn").addEventListener("click", function () {
+document.getElementById("homeBtn")?.addEventListener("click", function () {
   document.getElementById("mediaView").classList.add("hidden");
   document.getElementById("welcomeView").classList.remove("hidden");
+});
+
+const seasonSelect = document.getElementById("seasonSelect");
+const seasonPickerWrap = seasonSelect?.closest(".season-picker");
+
+function populateSeasonDropdown(seasons) {
+  if (!seasonSelect) return;
+  seasonSelect.innerHTML = (seasons || [])
+    .map(s => `<option value="${s.season_number}">Season ${s.season_number}</option>`)
+    .join("");
+  if (seasons?.length) {
+    seasonSelect.value = String(seasons[0].season_number);
+  }
+}
+
+seasonSelect?.addEventListener("change", () => {
+  if (!currentMedia || currentMedia.type !== "tv") return;
+  currentMedia.selectedSeason = Number(seasonSelect.value);
+  renderHeatmap();
+  document.getElementById("heatmapContainer")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
 
 async function loadMedia(type, id) {
@@ -331,6 +351,7 @@ async function loadMedia(type, id) {
   if (type === "movie") {
     const year = (details.release_date || "").slice(0, 4);
     document.getElementById("mediaSub").textContent = "Movie - " + year;
+    seasonPickerWrap?.classList.add("hidden");
     const omdbMovie = imdbId ? await fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId)) : {};
     const imdbScore = omdbMovie && omdbMovie.imdbRating && omdbMovie.imdbRating !== "N/A"
       ? parseFloat(omdbMovie.imdbRating)
@@ -408,8 +429,21 @@ async function loadMedia(type, id) {
       });
     }
 
-    document.getElementById("mediaSub").textContent = validSeasons.length + " Seasons - Click any episode to rate";
-    currentMedia = { type: "tv", id, details, seasons: seasonsData, imdbMap, sgMap, sgAttributionUrl };
+    const firstSeasonNum = seasonsData[0]?.season_number || 1;
+    document.getElementById("mediaSub").textContent =
+      seasonsData.length + " Seasons - Pick a season and click any episode to rate";
+    seasonPickerWrap?.classList.remove("hidden");
+    currentMedia = {
+      type: "tv",
+      id,
+      details,
+      seasons: seasonsData,
+      selectedSeason: firstSeasonNum,
+      imdbMap,
+      sgMap,
+      sgAttributionUrl
+    };
+    populateSeasonDropdown(seasonsData);
   }
   renderHeatmap();
 }
@@ -429,6 +463,21 @@ function updateFooterAttribution() {
   }
 }
 
+function renderScorePill(sourceLabel, rawScore, isHighlighted) {
+  const num = Number(rawScore);
+  const valid = !Number.isNaN(num) && num > 0;
+  const color = valid ? getScoreColor(num) : null;
+  const text = valid ? num.toFixed(1) : "-";
+  const style = color ? ` style="background:${color};color:#090d14;"` : "";
+
+  return (
+    `<div class="ep-score-col${isHighlighted ? " is-active-source" : ""}">` +
+      `<span class="ep-score-label">${sourceLabel}</span>` +
+      `<span class="ep-score-badge${valid ? "" : " is-empty"}"${style}>${text}</span>` +
+    `</div>`
+  );
+}
+
 function renderHeatmap() {
   const container = document.getElementById("heatmapContainer");
   if (!container || !currentMedia) return;
@@ -438,61 +487,107 @@ function renderHeatmap() {
 
   if (currentMedia.type === "movie") {
     const rKey = "movie_" + currentMedia.id;
-    let score = null;
-    if (viewMode === "tmdb") {
-      score = currentMedia.details.vote_average;
-    } else if (viewMode === "imdb") {
-      score = currentMedia.imdbScore ?? currentMedia.details.vote_average;
-    } else if (viewMode === "user") {
-      score = userRatings[rKey];
-    }
+    const tmdbVal = currentMedia.details.vote_average;
+    const imdbVal = currentMedia.imdbScore;
+    const userVal = userRatings[rKey];
 
-    let label = viewMode === "tmdb" ? "TMDB Score" : (viewMode === "imdb" ? "IMDb Score" : "Your Rating");
-    const color = getScoreColor(score);
+    container.innerHTML =
+      `<div class="movie-ratings-panel">` +
+        `<div class="movie-summary-copy">` +
+          `<h3>${currentMedia.details.title}</h3>` +
+          `<p>${currentMedia.details.overview || "No synopsis available."}</p>` +
+          `<button type="button" class="btn" id="movieRateBtn">Rate Movie</button>` +
+        `</div>` +
+        `<div class="ep-scores-group">` +
+          renderScorePill("TMDB", tmdbVal, viewMode === "tmdb") +
+          renderScorePill("IMDb", imdbVal, viewMode === "imdb") +
+          renderScorePill("Series Graph", null, viewMode === "sg") +
+          renderScorePill("Personal", userVal, viewMode === "user") +
+        `</div>` +
+      `</div>`;
 
-    container.innerHTML = '<div class="movie-score-card ' + (!color ? "ep-empty" : "") + '" style="' + (color ? "background:" + color : "") + '" id="movieCard"><span>' + (score ? Number(score).toFixed(1) : "-") + '</span><span style="font-size:0.95rem;font-weight:600">' + label + '</span></div>';
-    const movieCard = document.getElementById("movieCard");
-    if (movieCard) {
-      movieCard.onclick = () => openRateModal(rKey, currentMedia.details.title, currentMedia.details.overview);
-    }
+    document.getElementById("movieRateBtn")?.addEventListener("click", () => {
+      openRateModal(rKey, currentMedia.details.title, currentMedia.details.overview);
+    });
     return;
   }
 
-  let html = '<div class="heatmap-grid">';
-  currentMedia.seasons.forEach(season => {
-    html += '<div class="season-row"><div class="season-head">S' + season.season_number + '</div>';
-    (season.episodes || []).forEach(ep => {
-      const seKey = "s" + season.season_number + "_e" + ep.episode_number;
+  const activeSeason =
+    currentMedia.seasons.find(s => s.season_number === Number(currentMedia.selectedSeason)) ||
+    currentMedia.seasons[0];
+
+  if (!activeSeason) {
+    container.innerHTML = "<p style='color:#9ca3af'>No season episodes found.</p>";
+    return;
+  }
+
+  const episodes = activeSeason.episodes || [];
+  const rowsHtml = episodes
+    .map(ep => {
+      const sNum = activeSeason.season_number;
+      const eNum = ep.episode_number;
+      const seKey = "s" + sNum + "_e" + eNum;
       const rKey = "tv_" + currentMedia.id + "_" + seKey;
-      let score = null;
-      if (viewMode === "tmdb") {
-        score = ep.vote_average;
-      } else if (viewMode === "imdb") {
-        score = currentMedia.imdbMap?.[seKey] ?? currentMedia.sgMap?.[seKey] ?? ep.vote_average;
-      } else if (viewMode === "sg") {
-        score = currentMedia.sgMap?.[seKey];
-      } else if (viewMode === "user") {
-        score = userRatings[rKey];
+
+      const tmdbScore = ep.vote_average;
+      const imdbScore = currentMedia.imdbMap?.[seKey];
+      const sgScore = currentMedia.sgMap?.[seKey];
+      const personalScore = userRatings[rKey];
+
+      const stillSrc = ep.still_path ? IMG_URL + ep.still_path : "";
+      const epCode = `S${sNum}E${eNum}`;
+      const epName = ep.name || `Episode ${eNum}`;
+      const epOverview = ep.overview || "No episode description available.";
+
+      return (
+        `<div class="ep-row" role="button" tabindex="0" data-key="${rKey}" data-season="${sNum}" data-episode="${eNum}">` +
+          `<div class="ep-thumb-wrap">` +
+            (stillSrc
+              ? `<img class="ep-thumb" src="${stillSrc}" alt="${epCode} preview" loading="lazy" />`
+              : `<div class="ep-thumb ep-thumb-placeholder">${epCode}</div>`) +
+            `<span class="ep-code-tag">${epCode}</span>` +
+          `</div>` +
+          `<div class="ep-preview-col">` +
+            `<div class="ep-row-title">${epCode} · ${epName}</div>` +
+            `<p class="ep-row-overview">${epOverview}</p>` +
+          `</div>` +
+          `<div class="ep-scores-group">` +
+            renderScorePill("TMDB", tmdbScore, viewMode === "tmdb") +
+            renderScorePill("IMDb", imdbScore, viewMode === "imdb") +
+            renderScorePill("Series Graph", sgScore, viewMode === "sg") +
+            renderScorePill("Personal", personalScore, viewMode === "user") +
+          `</div>` +
+        `</div>`
+      );
+    })
+    .join("");
+
+  container.innerHTML =
+    `<div class="season-list-header">` +
+      `<h3>Season ${activeSeason.season_number}</h3>` +
+      `<span>${episodes.length} Episodes</span>` +
+    `</div>` +
+    `<div class="ep-list">${rowsHtml}</div>`;
+
+  const openEpFromRow = row => {
+    const sNum = Number(row.dataset.season);
+    const eNum = Number(row.dataset.episode);
+    const epObj = episodes.find(e => e.episode_number === eNum);
+    openRateModal(
+      row.dataset.key,
+      `S${sNum}E${eNum} - ${epObj?.name || ""}`,
+      epObj?.overview || ""
+    );
+  };
+
+  container.querySelectorAll(".ep-row").forEach(row => {
+    row.addEventListener("click", () => openEpFromRow(row));
+    row.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openEpFromRow(row);
       }
-
-      const color = getScoreColor(score);
-      const display = score && score > 0 ? Number(score).toFixed(1) : "-";
-
-      html += '<div class="ep-cell ' + (!color ? "ep-empty" : "") + '" style="' + (color ? "background:" + color : "") + '" data-key="' + rKey + '" data-season="' + season.season_number + '" data-episode="' + ep.episode_number + '"><span>' + display + '</span><small>E' + ep.episode_number + '</small></div>';
     });
-    html += '</div>';
-  });
-  html += '</div>';
-  container.innerHTML = html;
-
-  container.querySelectorAll(".ep-cell").forEach(cell => {
-    cell.onclick = () => {
-      const sNum = Number(cell.dataset.season);
-      const eNum = Number(cell.dataset.episode);
-      const seasonObj = currentMedia.seasons.find(s => s.season_number === sNum);
-      const epObj = seasonObj?.episodes?.find(e => e.episode_number === eNum);
-      openRateModal(cell.dataset.key, "S" + sNum + "E" + eNum + " - " + (epObj?.name || ""), epObj?.overview || "");
-    };
   });
 }
 
@@ -574,7 +669,7 @@ document.getElementById("closeModalBtn")?.addEventListener("click", () => rateMo
 document.getElementById("exportBtn")?.addEventListener("click", async () => {
   const area = document.getElementById("exportArea");
   if (!area) return;
-  const canvas = await html2canvas(area, { backgroundColor: "#141821", useCORS: true });
+  const canvas = await html2canvas(area, { backgroundColor: "#141923", useCORS: true });
   const link = document.createElement("a");
   link.download = (document.getElementById("mediaTitle")?.textContent || "mediatask") + "-" + viewMode + "-heatmap.png";
   link.href = canvas.toDataURL("image/png");
