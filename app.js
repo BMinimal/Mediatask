@@ -19,8 +19,8 @@ let viewMode = "tmdb";
 let activeRateKey = null;
 
 async function initAuth() {
-  if (!supabase) return;
-  const { data: { session } } = await supabase.auth.getSession();
+  if (!sbClient) return;
+  const { data: { session } } = await sbClient.auth.getSession();
   if (session) {
     currentUser = session.user;
     await fetchUserProfile();
