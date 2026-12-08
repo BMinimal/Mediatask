@@ -1,6 +1,5 @@
 const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
-const FRIENDS_STORAGE_KEY = "mediatask_friends";
 const SETTINGS_STORAGE_KEY = "mediatask_settings";
 
 let sbClient = null;
@@ -19,6 +18,7 @@ let cloudRatings = {};
 let currentMedia = null;
 let viewMode = "tmdb";
 let activeRateKey = null;
+let activeProfileSlug = null;
 
 let activeSocialTab = "friends";
 let socialState = {
@@ -27,6 +27,91 @@ let socialState = {
   followingIds: [],
   followerIds: []
 };
+
+function getBasePath() {
+  const pathname = window.location.pathname || "/";
+  if (pathname === "/Mediatask" || pathname.startsWith("/Mediatask/")) {
+    return "/Mediatask";
+  }
+  return "";
+}
+
+function buildAppUrl(subPath = "") {
+  const base = getBasePath();
+  const cleanSub = String(subPath || "").replace(/^\/+/, "");
+  if (!cleanSub) {
+    return `${base || ""}/`;
+  }
+  return `${base || ""}/${cleanSub}`;
+}
+
+function getProfileSlugFromLocation() {
+  const base = getBasePath();
+  let relPath = window.location.pathname || "/";
+  if (base && relPath.startsWith(base)) {
+    relPath = relPath.slice(base.length);
+  }
+  const segments = relPath.split("/").filter(Boolean);
+  if (segments.length === 1) {
+    const reserved = new Set(["index.html", "404.html", "profile", "u"]);
+    const candidate = decodeURIComponent(segments[0]);
+    if (!reserved.has(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function showSection(sectionId) {
+  ["welcomeView", "mediaView", "profileView"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("hidden", id !== sectionId);
+  });
+}
+
+function slugifyUsername(name) {
+  return encodeURIComponent(String(name || "").trim().replace(/\s+/g, "-"));
+}
+
+async function navigateToProfile(slugOrUsername, pushHistory = true) {
+  const cleanSlug = decodeURIComponent(String(slugOrUsername || "").trim());
+  if (!cleanSlug) return;
+
+  activeProfileSlug = cleanSlug;
+  if (pushHistory) {
+    const targetUrl = buildAppUrl(slugifyUsername(cleanSlug));
+    if (window.location.pathname !== targetUrl) {
+      window.history.pushState({ view: "profile", slug: cleanSlug }, "", targetUrl);
+    }
+  }
+
+  showSection("profileView");
+  await renderProfilePage(cleanSlug);
+}
+
+function navigateToHome(pushHistory = true) {
+  activeProfileSlug = null;
+  if (pushHistory) {
+    const homeUrl = buildAppUrl("");
+    if (window.location.pathname !== homeUrl) {
+      window.history.pushState({ view: "home" }, "", homeUrl);
+    }
+  }
+  showSection("welcomeView");
+}
+
+window.addEventListener("popstate", async () => {
+  const slug = getProfileSlugFromLocation();
+  if (slug) {
+    activeProfileSlug = slug;
+    showSection("profileView");
+    await renderProfilePage(slug);
+  } else {
+    activeProfileSlug = null;
+    showSection("welcomeView");
+  }
+});
 
 function getAppSettings() {
   try {
@@ -48,6 +133,7 @@ function applyAppSettings() {
   }
 }
 
+/* Auth & Profile */
 async function initAuth() {
   if (!sbClient) return;
   const { data: { session } } = await sbClient.auth.getSession();
@@ -73,6 +159,9 @@ async function initAuth() {
     }
     updateAuthUI();
     renderHeatmap();
+    if (activeProfileSlug) {
+      await renderProfilePage(activeProfileSlug);
+    }
   });
 }
 
@@ -197,6 +286,228 @@ async function saveUserRating(key, score) {
   }
 }
 
+function formatRatingKeyLabel(mediaKey) {
+  const tvMatch = String(mediaKey).match(/^tv_(\d+)_s(\d+)_e(\d+)$/);
+  if (tvMatch) {
+    return `Show #${tvMatch[1]} · S${tvMatch[2]}E${tvMatch[3]}`;
+  }
+  const movieMatch = String(mediaKey).match(/^movie_(\d+)$/);
+  if (movieMatch) {
+    return `Movie #${movieMatch[1]}`;
+  }
+  return String(mediaKey);
+}
+
+async function resolveProfileBySlug(slug) {
+  const clean = decodeURIComponent(String(slug || "").trim());
+  if (!clean) return null;
+
+  if (sbClient) {
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (uuidRegex.test(clean)) {
+      const { data } = await sbClient
+        .from("profiles")
+        .select("id, username, avatar_url")
+        .eq("id", clean)
+        .maybeSingle();
+      if (data) return data;
+    }
+
+    const { data: rpcData, error: rpcErr } = await sbClient.rpc("find_profile_by_username", {
+      target_username: clean
+    });
+    if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
+      return rpcData[0];
+    }
+
+    const { data: directData } = await sbClient
+      .from("profiles")
+      .select("id, username, avatar_url")
+      .ilike("username", clean)
+      .maybeSingle();
+    if (directData) return directData;
+  }
+
+  if (currentUser) {
+    const myName = userProfileData?.username || currentUser.email?.split("@")[0] || "user";
+    if (myName.toLowerCase() === clean.toLowerCase() || currentUser.id === clean) {
+      return {
+        id: currentUser.id,
+        username: myName,
+        avatar_url: userProfileData?.avatar_url || null
+      };
+    }
+  }
+
+  return null;
+}
+
+async function renderProfilePage(slug) {
+  const usernameEl = document.getElementById("profilePageUsername");
+  const urlTextEl = document.getElementById("profilePageUrlText");
+  const avatarEl = document.getElementById("profilePageAvatar");
+  const fallbackEl = document.getElementById("profilePageAvatarFallback");
+  const editBtn = document.getElementById("editOwnProfileBtn");
+  const ratingsListEl = document.getElementById("profileRatingsList");
+  const statRatingsEl = document.getElementById("profileStatRatings");
+  const statFriendsEl = document.getElementById("profileStatFriends");
+  const statFollowingEl = document.getElementById("profileStatFollowing");
+  const statFollowersEl = document.getElementById("profileStatFollowers");
+
+  if (!usernameEl || !ratingsListEl) return;
+
+  const decodedSlug = decodeURIComponent(String(slug || "").trim());
+  const fullShareUrl = `${window.location.origin}${buildAppUrl(slugifyUsername(decodedSlug))}`;
+  if (urlTextEl) urlTextEl.textContent = fullShareUrl;
+
+  usernameEl.textContent = decodedSlug;
+  ratingsListEl.innerHTML = '<p class="friends-empty">Loading profile...</p>';
+  editBtn?.classList.add("hidden");
+
+  const targetProfile = await resolveProfileBySlug(decodedSlug);
+
+  if (!targetProfile) {
+    usernameEl.textContent = decodedSlug;
+    avatarEl?.classList.add("hidden");
+    if (fallbackEl) {
+      fallbackEl.textContent = (decodedSlug[0] || "?").toUpperCase();
+      fallbackEl.classList.remove("hidden");
+    }
+    if (statRatingsEl) statRatingsEl.textContent = "0";
+    if (statFriendsEl) statFriendsEl.textContent = "0";
+    if (statFollowingEl) statFollowingEl.textContent = "0";
+    if (statFollowersEl) statFollowersEl.textContent = "0";
+    ratingsListEl.innerHTML =
+      '<p class="friends-empty">No public profile found for "' +
+      decodedSlug +
+      '". Make sure your Supabase profiles table allows reading public profiles.</p>';
+    return;
+  }
+
+  const displayName = targetProfile.username || decodedSlug;
+  usernameEl.textContent = displayName;
+  if (urlTextEl) {
+    urlTextEl.textContent = `${window.location.origin}${buildAppUrl(slugifyUsername(displayName))}`;
+  }
+
+  if (targetProfile.avatar_url && avatarEl) {
+    avatarEl.src = targetProfile.avatar_url;
+    avatarEl.alt = `${displayName}'s avatar`;
+    avatarEl.classList.remove("hidden");
+    fallbackEl?.classList.add("hidden");
+  } else {
+    avatarEl?.classList.add("hidden");
+    if (fallbackEl) {
+      fallbackEl.textContent = (displayName[0] || "?").toUpperCase();
+      fallbackEl.classList.remove("hidden");
+    }
+  }
+
+  const isOwnProfile = Boolean(currentUser && currentUser.id === targetProfile.id);
+  if (isOwnProfile && editBtn) {
+    editBtn.classList.remove("hidden");
+  }
+
+  let ratingsRows = [];
+  let friendsCount = 0;
+  let followingCount = 0;
+  let followersCount = 0;
+
+  if (sbClient) {
+    const [ratingsRes, friendsRes, followingRes, followersRes] = await Promise.all([
+      sbClient
+        .from("user_ratings")
+        .select("media_key, score, updated_at")
+        .eq("user_id", targetProfile.id)
+        .order("updated_at", { ascending: false }),
+      sbClient
+        .from("friendships")
+        .select("id")
+        .eq("status", "accepted")
+        .or(`requester_id.eq.${targetProfile.id},addressee_id.eq.${targetProfile.id}`),
+      sbClient
+        .from("user_follows")
+        .select("following_id")
+        .eq("follower_id", targetProfile.id),
+      sbClient
+        .from("user_follows")
+        .select("follower_id")
+        .eq("following_id", targetProfile.id)
+    ]);
+
+    ratingsRows = ratingsRes.data || [];
+    friendsCount = (friendsRes.data || []).length;
+    followingCount = (followingRes.data || []).length;
+    followersCount = (followersRes.data || []).length;
+  } else if (isOwnProfile) {
+    const localMap = getUserRatings();
+    ratingsRows = Object.entries(localMap).map(([media_key, score]) => ({ media_key, score }));
+  }
+
+  if (statRatingsEl) statRatingsEl.textContent = String(ratingsRows.length);
+  if (statFriendsEl) statFriendsEl.textContent = String(friendsCount);
+  if (statFollowingEl) statFollowingEl.textContent = String(followingCount);
+  if (statFollowersEl) statFollowersEl.textContent = String(followersCount);
+
+  if (!ratingsRows.length) {
+    ratingsListEl.innerHTML = '<p class="friends-empty">No ratings saved yet.</p>';
+    return;
+  }
+
+  ratingsListEl.innerHTML = ratingsRows
+    .map(row => {
+      const scoreNum = Number(row.score);
+      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
+      const label = formatRatingKeyLabel(row.media_key);
+      const tvMatch = String(row.media_key).match(/^tv_(\d+)_s(\d+)_e(\d+)$/);
+      const movieMatch = String(row.media_key).match(/^movie_(\d+)$/);
+
+      let dataAttrs = "";
+      if (tvMatch) dataAttrs = ` data-open-type="tv" data-open-id="${tvMatch[1]}"`;
+      if (movieMatch) dataAttrs = ` data-open-type="movie" data-open-id="${movieMatch[1]}"`;
+
+      return (
+        `<div class="profile-rating-item"${dataAttrs}>` +
+          `<div>` +
+            `<div class="profile-rating-title">${label}</div>` +
+            `<div class="profile-rating-key">${row.media_key}</div>` +
+          `</div>` +
+          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
+        `</div>`
+      );
+    })
+    .join("");
+
+  ratingsListEl.querySelectorAll("[data-open-type]").forEach(item => {
+    item.addEventListener("click", () => {
+      loadMedia(item.dataset.openType, item.dataset.openId);
+    });
+  });
+}
+
+document.getElementById("backFromProfileBtn")?.addEventListener("click", () => {
+  navigateToHome(true);
+});
+
+document.getElementById("copyProfileUrlBtn")?.addEventListener("click", async () => {
+  const urlText = document.getElementById("profilePageUrlText")?.textContent || window.location.href;
+  try {
+    await navigator.clipboard.writeText(urlText);
+    const btn = document.getElementById("copyProfileUrlBtn");
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = prev; }, 1500);
+    }
+  } catch (_e) {
+    alert(urlText);
+  }
+});
+
+document.getElementById("editOwnProfileBtn")?.addEventListener("click", () => {
+  openProfileEditModal();
+});
+
 const profileMenuBtn = document.getElementById("profileMenuBtn");
 const profileDropdown = document.getElementById("profileDropdown");
 const profileModal = document.getElementById("profileModal");
@@ -207,6 +518,23 @@ function closeProfileDropdown() {
   if (!profileDropdown || !profileMenuBtn) return;
   profileDropdown.classList.add("hidden");
   profileMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+function openProfileEditModal() {
+  const usernameInput = document.getElementById("profileUsernameInput");
+  const avatarInput = document.getElementById("profileAvatarInput");
+  const emailText = document.getElementById("profileEmailText");
+
+  if (emailText) {
+    emailText.textContent = currentUser?.email ? `Signed in as ${currentUser.email}` : "Guest session";
+  }
+  if (usernameInput) {
+    usernameInput.value = userProfileData?.username || "";
+  }
+  if (avatarInput) {
+    avatarInput.value = userProfileData?.avatar_url || "";
+  }
+  profileModal?.classList.remove("hidden");
 }
 
 profileMenuBtn?.addEventListener("click", event => {
@@ -237,22 +565,17 @@ document.addEventListener("keydown", event => {
   }
 });
 
-document.getElementById("menuProfileBtn")?.addEventListener("click", () => {
+document.getElementById("menuProfileBtn")?.addEventListener("click", async () => {
   closeProfileDropdown();
-  const usernameInput = document.getElementById("profileUsernameInput");
-  const avatarInput = document.getElementById("profileAvatarInput");
-  const emailText = document.getElementById("profileEmailText");
-
-  if (emailText) {
-    emailText.textContent = currentUser?.email ? `Signed in as ${currentUser.email}` : "Guest session";
+  const slug =
+    userProfileData?.username ||
+    (currentUser?.email ? currentUser.email.split("@")[0] : null) ||
+    currentUser?.id;
+  if (slug) {
+    await navigateToProfile(slug, true);
+  } else {
+    openProfileEditModal();
   }
-  if (usernameInput) {
-    usernameInput.value = userProfileData?.username || "";
-  }
-  if (avatarInput) {
-    avatarInput.value = userProfileData?.avatar_url || "";
-  }
-  profileModal?.classList.remove("hidden");
 });
 
 document.getElementById("saveProfileBtn")?.addEventListener("click", async () => {
@@ -278,13 +601,16 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
     }
   }
   profileModal?.classList.add("hidden");
+
+  if (activeProfileSlug) {
+    await navigateToProfile(userProfileData.username, true);
+  }
 });
 
 document.getElementById("closeProfileModalBtn")?.addEventListener("click", () => {
   profileModal?.classList.add("hidden");
 });
 
-// Friends / Following / Followers (middle)
 function setSocialStatus(msg, isError = false) {
   const el = document.getElementById("socialStatusMsg");
   if (!el) return;
@@ -358,6 +684,12 @@ function getUserLabel(userId) {
   return prof?.username || userId.slice(0, 8) + "...";
 }
 
+function renderUserLinkButton(userId) {
+  const label = getUserLabel(userId);
+  const slug = socialState.profilesById[userId]?.username || userId;
+  return `<button type="button" class="social-user-link" data-profile-slug="${encodeURIComponent(slug)}">${label}</button>`;
+}
+
 async function refreshSocialData() {
   if (!sbClient || !currentUser) {
     socialState = { profilesById: {}, friendships: [], followingIds: [], followerIds: [] };
@@ -425,7 +757,7 @@ function renderSocialPanels() {
           const otherId = req.requester_id;
           return (
             `<li class="friend-item">` +
-              `<span>${getUserLabel(otherId)} <small class="social-tag">Pending</small></span>` +
+              `<span>${renderUserLinkButton(otherId)} <small class="social-tag">Pending</small></span>` +
               `<div class="social-item-actions">` +
                 `<button type="button" class="btn accept-friend-btn" data-id="${req.id}">Accept</button>` +
                 `<button type="button" class="btn-secondary decline-friend-btn" data-id="${req.id}">Decline</button>` +
@@ -443,7 +775,7 @@ function renderSocialPanels() {
           const badge = f.status === "pending" ? "Requested" : "Friend";
           return (
             `<li class="friend-item">` +
-              `<span>${getUserLabel(otherId)} <small class="social-tag">${badge}</small></span>` +
+              `<span>${renderUserLinkButton(otherId)} <small class="social-tag">${badge}</small></span>` +
               `<button type="button" class="btn-secondary remove-friend-btn" data-id="${f.id}">Remove</button>` +
             `</li>`
           );
@@ -455,7 +787,7 @@ function renderSocialPanels() {
     ? socialState.followingIds
         .map(targetId => (
           `<li class="friend-item">` +
-            `<span>${getUserLabel(targetId)}</span>` +
+            `<span>${renderUserLinkButton(targetId)}</span>` +
             `<button type="button" class="btn-secondary unfollow-btn" data-id="${targetId}">Unfollow</button>` +
           `</li>`
         ))
@@ -468,13 +800,20 @@ function renderSocialPanels() {
           const isFollowingBack = socialState.followingIds.includes(followerId);
           return (
             `<li class="friend-item">` +
-              `<span>${getUserLabel(followerId)}</span>` +
+              `<span>${renderUserLinkButton(followerId)}</span>` +
               `<button type="button" class="btn-secondary follow-back-btn" data-id="${followerId}">${isFollowingBack ? "Following" : "Follow Back"}</button>` +
             `</li>`
           );
         })
         .join("")
     : '<li class="friends-empty">No followers yet.</li>';
+
+  friendsModal?.querySelectorAll(".social-user-link").forEach(linkBtn => {
+    linkBtn.addEventListener("click", async () => {
+      friendsModal.classList.add("hidden");
+      await navigateToProfile(linkBtn.dataset.profileSlug, true);
+    });
+  });
 
   incomingEl.querySelectorAll(".accept-friend-btn").forEach(btn => {
     btn.addEventListener("click", async () => {
@@ -582,6 +921,7 @@ document.getElementById("closeFriendsModalBtn")?.addEventListener("click", () =>
   friendsModal?.classList.add("hidden");
 });
 
+// Settings (bottom)
 document.getElementById("menuSettingsBtn")?.addEventListener("click", () => {
   closeProfileDropdown();
   applyAppSettings();
@@ -681,7 +1021,7 @@ document.getElementById("googleLoginBtn")?.addEventListener("click", async () =>
   }
   await sbClient.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: window.location.origin + window.location.pathname }
+    options: { redirectTo: window.location.origin + buildAppUrl("") }
   });
 });
 
@@ -692,7 +1032,7 @@ document.getElementById("appleLoginBtn")?.addEventListener("click", async () => 
   }
   await sbClient.auth.signInWithOAuth({
     provider: "apple",
-    options: { redirectTo: window.location.origin + window.location.pathname }
+    options: { redirectTo: window.location.origin + buildAppUrl("") }
   });
 });
 
@@ -753,8 +1093,7 @@ searchResults?.addEventListener("click", function (e) {
 });
 
 document.getElementById("homeBtn")?.addEventListener("click", function () {
-  document.getElementById("mediaView").classList.add("hidden");
-  document.getElementById("welcomeView").classList.remove("hidden");
+  navigateToHome(true);
 });
 
 function attachSeasonSelectListener() {
@@ -770,8 +1109,11 @@ function attachSeasonSelectListener() {
 }
 
 async function loadMedia(type, id) {
-  document.getElementById("welcomeView").classList.add("hidden");
-  document.getElementById("mediaView").classList.remove("hidden");
+  activeProfileSlug = null;
+  if (window.location.pathname !== buildAppUrl("")) {
+    window.history.replaceState({ view: "media" }, "", buildAppUrl(""));
+  }
+  showSection("mediaView");
   const container = document.getElementById("heatmapContainer");
   container.innerHTML = "<p style='color:#9ca3af'>Loading ratings...</p>";
 
@@ -1158,9 +1500,18 @@ async function loadHomeRows() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   applyAppSettings();
   viewMode = getAppSettings().defaultSource || "tmdb";
-  initAuth();
+  await initAuth();
   loadHomeRows();
+
+  const initialSlug = getProfileSlugFromLocation();
+  if (initialSlug) {
+    activeProfileSlug = initialSlug;
+    showSection("profileView");
+    await renderProfilePage(initialSlug);
+  } else {
+    showSection("welcomeView");
+  }
 });
