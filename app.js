@@ -352,6 +352,8 @@ function updateFooterAttribution() {
 
 function renderHeatmap() {
   const container = document.getElementById("heatmapContainer");
+  if (!container || !currentMedia) return;
+  
   const userRatings = getUserRatings();
   updateFooterAttribution();
 
@@ -362,7 +364,10 @@ function renderHeatmap() {
     const color = getScoreColor(score);
 
     container.innerHTML = '<div class="movie-score-card ' + (!color ? "ep-empty" : "") + '" style="' + (color ? "background:" + color : "") + '" id="movieCard"><span>' + (score ? Number(score).toFixed(1) : "-") + '</span><span style="font-size:0.95rem;font-weight:600">' + label + '</span></div>';
-    document.getElementById("movieCard").onclick = () => openRateModal(rKey, currentMedia.details.title, currentMedia.details.overview);
+    const movieCard = document.getElementById("movieCard");
+    if (movieCard) {
+      movieCard.onclick = () => openRateModal(rKey, currentMedia.details.title, currentMedia.details.overview);
+    }
     return;
   }
 
@@ -411,39 +416,45 @@ document.getElementById("modeUser")?.addEventListener("click", () => setMode("us
 
 const rateModal = document.getElementById("rateModal");
 const scoreButtons = document.getElementById("scoreButtons");
-for (let i = 1; i <= 10; i++) {
-  const btn = document.createElement("button");
-  btn.className = "score-btn";
-  btn.textContent = i;
-  btn.onclick = async () => {
-    await saveUserRating(activeRateKey, i);
-    setMode("user");
-    rateModal.classList.add("hidden");
-  };
-  scoreButtons.appendChild(btn);
+if (scoreButtons) {
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement("button");
+    btn.className = "score-btn";
+    btn.textContent = i;
+    btn.onclick = async () => {
+      await saveUserRating(activeRateKey, i);
+      setMode("user");
+      rateModal?.classList.add("hidden");
+    };
+    scoreButtons.appendChild(btn);
+  }
 }
 
 function openRateModal(key, title, overview) {
   activeRateKey = key;
-  document.getElementById("modalEpTitle").textContent = title;
-  document.getElementById("modalEpOverview").textContent = overview;
+  const modalEpTitle = document.getElementById("modalEpTitle");
+  const modalEpOverview = document.getElementById("modalEpOverview");
+  if (modalEpTitle) modalEpTitle.textContent = title;
+  if (modalEpOverview) modalEpOverview.textContent = overview;
+  
   const current = getUserRatings()[key];
-  scoreButtons.querySelectorAll(".score-btn").forEach(b => b.classList.toggle("selected", Number(b.textContent) === current));
-  rateModal.classList.remove("hidden");
+  scoreButtons?.querySelectorAll(".score-btn").forEach(b => b.classList.toggle("selected", Number(b.textContent) === current));
+  rateModal?.classList.remove("hidden");
 }
 
 document.getElementById("clearRatingBtn")?.addEventListener("click", async () => {
   await saveUserRating(activeRateKey, null);
-  rateModal.classList.add("hidden");
+  rateModal?.classList.add("hidden");
   renderHeatmap();
 });
-document.getElementById("closeModalBtn")?.addEventListener("click", () => rateModal.classList.add("hidden"));
+document.getElementById("closeModalBtn")?.addEventListener("click", () => rateModal?.classList.add("hidden"));
 
 document.getElementById("exportBtn")?.addEventListener("click", async () => {
   const area = document.getElementById("exportArea");
+  if (!area) return;
   const canvas = await html2canvas(area, { backgroundColor: "#141821", useCORS: true });
   const link = document.createElement("a");
-  link.download = (document.getElementById("mediaTitle").textContent || "mediatask") + "-" + viewMode + "-heatmap.png";
+  link.download = (document.getElementById("mediaTitle")?.textContent || "mediatask") + "-" + viewMode + "-heatmap.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
 });
@@ -487,5 +498,7 @@ async function loadHomeRows() {
   }
 }
 
-initAuth();
-loadHomeRows();
+document.addEventListener("DOMContentLoaded", () => {
+  initAuth();
+  loadHomeRows();
+});
