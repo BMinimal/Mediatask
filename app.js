@@ -1413,10 +1413,11 @@ function updateFooterAttribution() {
   if (!footer) return;
   if (viewMode === "sg") {
     const url = (currentMedia && currentMedia.sgAttributionUrl) || "https://seriesgraph.com";
+    const logoUrl = "https://play-lh.googleusercontent.com/z-ruwRN5Uwq3B1m89aJ849XDMq05V0nIqaCXNo0kaSgSTBCK5ll0qLSx9Vf8zJQB3g5pFk1JwFUxmu8vuSkeJQ=w240-h480-rw";
     footer.innerHTML =
       'Generated with Mediatask - Community Ratings via ' +
       '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:0.35rem;color:#9ca3af;text-decoration:underline;vertical-align:middle;">' +
-        '<img src="assets/seriesgraph-logo.webp" alt="Series Graph" style="height:16px;width:auto;display:inline-block;" />' +
+        '<img src="' + logoUrl + '" alt="Series Graph" crossorigin="anonymous" style="height:16px;width:auto;display:inline-block;" onerror="this.style.display=\'none\';" />' +
         '<span>Series Graph</span>' +
       '</a>';
   } else if (viewMode === "imdb") {
