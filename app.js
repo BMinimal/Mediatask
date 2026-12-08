@@ -1,9 +1,9 @@
 const WORKER_URL = "https://tmdb-proxy.bjmcq.workers.dev";
 const IMG_URL = "https://image.tmdb.org/t/p/w300";
 
-let supabase = null;
+let sbClient = null;
 if (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.URL && window.SUPABASE_CONFIG.ANON_KEY) {
-  supabase = window.supabase.createClient(
+  sbClient = window.supabase.createClient(
     window.SUPABASE_CONFIG.URL,
     window.SUPABASE_CONFIG.ANON_KEY
   );
