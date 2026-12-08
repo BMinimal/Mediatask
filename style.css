@@ -880,6 +880,26 @@ body.compact-overviews .ep-row-overview {
   color: var(--text-secondary);
 }
 
+.footer-attribution-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #9ca3af;
+  text-decoration: underline;
+  vertical-align: middle;
+}
+
+.footer-attribution-link:hover {
+  color: #f3f4f6;
+}
+
+.footer-attribution-logo {
+  height: 16px;
+  width: auto;
+  display: inline-block;
+  object-fit: contain;
+}
+
 .modal {
   position: fixed;
   inset: 0;
