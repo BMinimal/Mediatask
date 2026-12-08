@@ -1415,8 +1415,8 @@ function updateFooterAttribution() {
     const url = (currentMedia && currentMedia.sgAttributionUrl) || "https://seriesgraph.com";
     footer.innerHTML =
       'Generated with Mediatask - Community Ratings via ' +
-      '<a href="' + url + '" target="_blank" rel="noopener" class="footer-attribution-link">' +
-        '<img src="assets/seriesgraph-logo.webp" alt="Series Graph" class="footer-attribution-logo" />' +
+      '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:0.35rem;color:#9ca3af;text-decoration:underline;vertical-align:middle;">' +
+        '<img src="assets/seriesgraph-logo.webp" alt="Series Graph" style="height:16px;width:auto;display:inline-block;" />' +
         '<span>Series Graph</span>' +
       '</a>';
   } else if (viewMode === "imdb") {
