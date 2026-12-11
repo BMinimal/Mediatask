@@ -1422,9 +1422,14 @@ function getScoreColor(score) {
 
 async function fetchAPI(source, path) {
   try {
-    const res = await fetch(WORKER_URL + "/?source=" + source + "&path=" + encodeURIComponent(path));
+    const res = await fetch(`${WORKER_URL}/?source=${source}&path=${encodeURIComponent(path)}`);
+    if (!res.ok) {
+      console.error("Worker HTTP error:", source, path, res.status);
+      return {};
+    }
     return await res.json();
-  } catch (_err) {
+  } catch (err) {
+    console.error("fetchAPI failed:", source, path, err);
     return {};
   }
 }
