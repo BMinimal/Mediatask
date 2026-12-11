@@ -167,7 +167,7 @@ header,
   white-space: nowrap;
 }
 
-#userProfile {
+#userProfile:not(.hidden) {
   display: flex;
   align-items: center;
   gap: 0.6rem;
