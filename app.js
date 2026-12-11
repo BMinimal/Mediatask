@@ -898,15 +898,17 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
   const avatarFile = document.getElementById("profileAvatarFileInput")?.files?.[0] || null;
   const bannerFile = document.getElementById("profileBannerFileInput")?.files?.[0] || null;
 
-  const existingAvatar = sanitizeAssetUrl(userProfileData?.avatar_url) || null;
-  const existingBanner = sanitizeAssetUrl(userProfileData?.banner_url) || null;
-
-  let avatarUrl =
+  const currentAvatar =
     sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "") ??
-    existingAvatar;
-  let bannerUrl =
+    sanitizeAssetUrl(userProfileData?.avatar_url) ??
+    null;
+  const currentBanner =
     sanitizeAssetUrl(document.getElementById("profileBannerInput")?.value || "") ??
-    existingBanner;
+    sanitizeAssetUrl(userProfileData?.banner_url) ??
+    null;
+
+  let avatarUrl = currentAvatar;
+  let bannerUrl = currentBanner;
 
   try {
     if (saveBtn) {
@@ -921,27 +923,39 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       bannerUrl = await uploadProfileAsset(bannerFile, "banner");
     }
 
+    const nextUsername =
+      newUsername || userProfileData?.username || currentUser?.email || "User";
+
+    const rowPayload = {
+      id: currentUser?.id,
+      username: nextUsername,
+      bio: newBio,
+      updated_at: new Date().toISOString()
+    };
+
+    if (avatarUrl) {
+      rowPayload.avatar_url = avatarUrl;
+    } else if (userProfileData && "avatar_url" in userProfileData) {
+      rowPayload.avatar_url = userProfileData.avatar_url ?? null;
+    }
+
+    if (bannerUrl) {
+      rowPayload.banner_url = bannerUrl;
+    } else if (userProfileData && "banner_url" in userProfileData) {
+      rowPayload.banner_url = userProfileData.banner_url ?? null;
+    }
+
     const updatedProfile = {
-      username: newUsername || userProfileData?.username || currentUser?.email || "User",
-      avatar_url: avatarUrl,
-      banner_url: bannerUrl,
+      username: nextUsername,
+      avatar_url: rowPayload.avatar_url ?? null,
+      banner_url: rowPayload.banner_url ?? null,
       bio: newBio
     };
 
     if (sbClient && currentUser) {
       const { data: savedRow, error } = await sbClient
         .from("profiles")
-        .upsert(
-          {
-            id: currentUser.id,
-            username: updatedProfile.username,
-            avatar_url: updatedProfile.avatar_url,
-            banner_url: updatedProfile.banner_url,
-            bio: updatedProfile.bio,
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: "id" }
-        )
+        .upsert(rowPayload, { onConflict: "id" })
         .select("username, avatar_url, banner_url, bio")
         .single();
 
@@ -950,16 +964,12 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
         return;
       }
 
-      if (savedRow) {
-        userProfileData = {
-          username: savedRow.username || updatedProfile.username,
-          avatar_url: savedRow.avatar_url ?? updatedProfile.avatar_url,
-          banner_url: savedRow.banner_url ?? updatedProfile.banner_url,
-          bio: savedRow.bio ?? updatedProfile.bio
-        };
-      } else {
-        userProfileData = updatedProfile;
-      }
+      userProfileData = {
+        username: savedRow?.username ?? updatedProfile.username,
+        avatar_url: savedRow?.avatar_url ?? updatedProfile.avatar_url,
+        banner_url: savedRow?.banner_url ?? updatedProfile.banner_url,
+        bio: savedRow?.bio ?? updatedProfile.bio
+      };
     } else {
       userProfileData = updatedProfile;
     }
