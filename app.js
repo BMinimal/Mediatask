@@ -693,7 +693,6 @@ async function renderProfilePage(slug) {
         `<div class="profile-rating-item"${dataAttrs}>` +
           `<div>` +
             `<div class="profile-rating-title">${display.label}</div>` +
-            `<div class="profile-rating-key">${row.media_key}</div>` +
           `</div>` +
           `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
         `</div>`
