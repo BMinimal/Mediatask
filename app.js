@@ -428,6 +428,103 @@ async function resolveProfileBySlug(slug) {
   return null;
 }
 
+const mediaMetaCache = new Map();
+
+async function fetchMediaDetails(type, id) {
+  const cacheKey = `${type}_${id}`;
+  if (mediaMetaCache.has(cacheKey)) {
+    return mediaMetaCache.get(cacheKey);
+  }
+
+  const endpoint =
+    type === "tv"
+      ? `${WORKER_URL}/tv/${encodeURIComponent(id)}`
+      : `${WORKER_URL}/movie/${encodeURIComponent(id)}`;
+
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) return null;
+    const data = await res.json();
+    mediaMetaCache.set(cacheKey, data);
+    return data;
+  } catch (_err) {
+    return null;
+  }
+}
+
+async function fetchSeasonEpisodeTitle(showId, seasonNum, episodeNum) {
+  const epCacheKey = `ep_${showId}_s${seasonNum}_e${episodeNum}`;
+  if (mediaMetaCache.has(epCacheKey)) {
+    return mediaMetaCache.get(epCacheKey);
+  }
+
+  try {
+    const res = await fetch(
+      `${WORKER_URL}/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNum)}`
+    );
+    if (!res.ok) return null;
+    const seasonData = await res.json();
+    const episodes = Array.isArray(seasonData?.episodes) ? seasonData.episodes : [];
+
+    episodes.forEach(ep => {
+      if (ep && typeof ep.episode_number !== "undefined") {
+        mediaMetaCache.set(
+          `ep_${showId}_s${seasonNum}_e${ep.episode_number}`,
+          ep.name || ""
+        );
+      }
+    });
+
+    const match = episodes.find(ep => Number(ep.episode_number) === Number(episodeNum));
+    const title = match?.name || "";
+    mediaMetaCache.set(epCacheKey, title);
+    return title;
+  } catch (_err) {
+    return null;
+  }
+}
+
+async function resolveRatingCardDisplay(mediaKey) {
+  const rawKey = String(mediaKey);
+  const tvMatch = rawKey.match(/^tv_(\d+)_s(\d+)_e(\d+)$/);
+  if (tvMatch) {
+    const [, showId, seasonNum, epNum] = tvMatch;
+    const [showData, epTitle] = await Promise.all([
+      fetchMediaDetails("tv", showId),
+      fetchSeasonEpisodeTitle(showId, seasonNum, epNum)
+    ]);
+
+    const showName = showData?.name || `Show #${showId}`;
+    const code = `S${Number(seasonNum)}E${Number(epNum)}`;
+    const cleanEpTitle = String(epTitle || "").trim();
+
+    return {
+      label: cleanEpTitle ? `${showName} · ${code} — ${cleanEpTitle}` : `${showName} · ${code}`,
+      openType: "tv",
+      openId: showId
+    };
+  }
+
+  const movieMatch = rawKey.match(/^movie_(\d+)$/);
+  if (movieMatch) {
+    const [, movieId] = movieMatch;
+    const movieData = await fetchMediaDetails("movie", movieId);
+    const movieTitle = movieData?.title || movieData?.name || `Movie #${movieId}`;
+
+    return {
+      label: movieTitle,
+      openType: "movie",
+      openId: movieId
+    };
+  }
+
+  return {
+    label: rawKey,
+    openType: null,
+    openId: null
+  };
+}
+
 async function renderProfilePage(slug) {
   const usernameEl = document.getElementById("profilePageUsername");
   const urlTextEl = document.getElementById("profilePageUrlText");
@@ -453,7 +550,35 @@ async function renderProfilePage(slug) {
     bioEl.textContent = "";
     bioEl.classList.add("hidden");
   }
-  ratingsListEl.innerHTML = '<p class="friends-empty">Loading profile...</p>';
+
+  const enrichedRows = await Promise.all(
+    ratingsRows.map(async row => {
+      const display = await resolveRatingCardDisplay(row.media_key);
+      return { row, display };
+    })
+  );
+
+  ratingsListEl.innerHTML = enrichedRows
+    .map(({ row, display }) => {
+      const scoreNum = Number(row.score);
+      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
+      const dataAttrs =
+        display.openType && display.openId
+          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
+          : "";
+
+      return (
+        `<div class="profile-rating-item"${dataAttrs}>` +
+          `<div>` +
+            `<div class="profile-rating-title">${display.label}</div>` +
+            `<div class="profile-rating-key">${row.media_key}</div>` +
+          `</div>` +
+          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
+        `</div>`
+      );
+    })
+    .join("");
+  
   editBtn?.classList.add("hidden");
   if (bannerEl) bannerEl.style.backgroundImage = "";
 
