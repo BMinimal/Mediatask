@@ -624,7 +624,83 @@ document.getElementById("editOwnProfileBtn")?.addEventListener("click", () => {
   openProfileEditModal();
 });
 
-/* Profile Dropdown & Modals */
+const notifBtn = document.getElementById("notifBtn");
+const notifDropdown = document.getElementById("notifDropdown");
+const notifList = document.getElementById("notifList");
+const notifClearAllBtn = document.getElementById("notifClearAllBtn");
+const notifSelectBtn = document.getElementById("notifSelectBtn");
+const notifDeleteSelectedBtn = document.getElementById("notifDeleteSelectedBtn");
+
+let notifSelecting = false;
+
+function setNotifSelecting(active) {
+  notifSelecting = active;
+  notifDropdown.classList.toggle("is-selecting", active);
+  notifSelectBtn.setAttribute("aria-pressed", String(active));
+  notifSelectBtn.textContent = active ? "Done" : "Select";
+  notifDeleteSelectedBtn.classList.toggle("hidden", !active);
+
+  if (!active) {
+    notifList.querySelectorAll(".notif-checkbox").forEach((cb) => {
+      cb.checked = false;
+    });
+  }
+}
+
+function closeNotifDropdown() {
+  if (!notifDropdown || !notifBtn) return;
+  notifDropdown.classList.add("hidden");
+  notifBtn.setAttribute("aria-expanded", "false");
+  setNotifSelecting(false);
+}
+
+if (notifBtn && notifDropdown) {
+  notifBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpening = notifDropdown.classList.contains("hidden");
+
+    const profileDropdown = document.getElementById("profileDropdown");
+    const profileMenuBtn = document.getElementById("profileMenuBtn");
+    if (profileDropdown && !profileDropdown.classList.contains("hidden")) {
+      profileDropdown.classList.add("hidden");
+      if (profileMenuBtn) profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    if (isOpening) {
+      notifDropdown.classList.remove("hidden");
+      notifBtn.setAttribute("aria-expanded", "true");
+    } else {
+      closeNotifDropdown();
+    }
+  });
+
+  notifDropdown.addEventListener("click", (e) => e.stopPropagation());
+
+  document.addEventListener("click", () => closeNotifDropdown());
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeNotifDropdown();
+  });
+
+  notifSelectBtn.addEventListener("click", () => {
+    setNotifSelecting(!notifSelecting);
+  });
+
+  notifDeleteSelectedBtn.addEventListener("click", () => {
+    notifList.querySelectorAll(".notif-checkbox:checked").forEach((cb) => {
+      cb.closest(".notif-item")?.remove();
+    });
+    if (!notifList.querySelector(".notif-item")) {
+      notifList.innerHTML = '<p class="notif-empty">No notifications yet.</p>';
+    }
+    setNotifSelecting(false);
+  });
+
+  notifClearAllBtn.addEventListener("click", () => {
+    notifList.innerHTML = '<p class="notif-empty">No notifications yet.</p>';
+    setNotifSelecting(false);
+  });
+}
+
 const profileMenuBtn = document.getElementById("profileMenuBtn");
 const profileDropdown = document.getElementById("profileDropdown");
 const profileModal = document.getElementById("profileModal");
