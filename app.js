@@ -497,9 +497,10 @@ async function renderProfilePage(slug) {
   const safeBanner = sanitizeAssetUrl(targetProfile.banner_url);
   if (bannerEl) {
     if (safeBanner) {
+      bannerEl.style.backgroundImage = `url("${safeBanner}")`;
+    } else {
       bannerEl.style.backgroundImage =
-        `url("${safeBanner}")`;
-      }
+        "linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(28, 35, 49, 0.95))";
     }
   }
 
