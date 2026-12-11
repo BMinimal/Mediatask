@@ -557,55 +557,7 @@ async function renderProfilePage(slug) {
     bioEl.textContent = "";
     bioEl.classList.add("hidden");
   }
-
-  const enrichedRows = await Promise.all(
-    ratingsRows.map(async row => {
-      const display = await resolveRatingCardDisplay(row.media_key);
-      return { row, display };
-    })
-  );
-
-  ratingsListEl.innerHTML = enrichedRows
-    .map(({ row, display }) => {
-      const scoreNum = Number(row.score);
-      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
-      const dataAttrs =
-        display.openType && display.openId
-          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
-          : "";
-
-      return (
-        `<div class="profile-rating-item"${dataAttrs}>` +
-          `<div>` +
-            `<div class="profile-rating-title">${display.label}</div>` +
-            `<div class="profile-rating-key">${row.media_key}</div>` +
-          `</div>` +
-          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
-        `</div>`
-      );
-    })
-    .join("");
-  
-    .map(({ row, display }) => {
-      const scoreNum = Number(row.score);
-      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
-      const dataAttrs =
-        display.openType && display.openId
-          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
-          : "";
-
-      return (
-        `<div class="profile-rating-item"${dataAttrs}>` +
-          `<div>` +
-            `<div class="profile-rating-title">${display.label}</div>` +
-            `<div class="profile-rating-key">${row.media_key}</div>` +
-          `</div>` +
-          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
-        `</div>`
-      );
-    })
-    .join("");
-  
+  ratingsListEl.innerHTML = '<p class="friends-empty">Loading profile...</p>';
   editBtn?.classList.add("hidden");
   if (bannerEl) bannerEl.style.backgroundImage = "";
 
@@ -649,9 +601,12 @@ async function renderProfilePage(slug) {
   const safeBanner = sanitizeAssetUrl(targetProfile.banner_url);
   if (bannerEl) {
     if (safeBanner) {
-        bannerEl.style.backgroundImage = `url("${safeBanner}")`;
-      }
+      bannerEl.style.backgroundImage = `url("${safeBanner}")`;
+    } else {
+      bannerEl.style.backgroundImage =
+        "linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(28, 35, 49, 0.95))";
     }
+  }
 
   const safeAvatar = sanitizeAssetUrl(targetProfile.avatar_url);
   if (safeAvatar && avatarEl) {
@@ -718,22 +673,26 @@ async function renderProfilePage(slug) {
     return;
   }
 
-  ratingsListEl.innerHTML = ratingsRows
-    .map(row => {
+  const enrichedRows = await Promise.all(
+    ratingsRows.map(async row => {
+      const display = await resolveRatingCardDisplay(row.media_key);
+      return { row, display };
+    })
+  );
+
+  ratingsListEl.innerHTML = enrichedRows
+    .map(({ row, display }) => {
       const scoreNum = Number(row.score);
       const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
-      const label = formatRatingKeyLabel(row.media_key);
-      const tvMatch = String(row.media_key).match(/^tv_(\d+)_s(\d+)_e(\d+)$/);
-      const movieMatch = String(row.media_key).match(/^movie_(\d+)$/);
-
-      let dataAttrs = "";
-      if (tvMatch) dataAttrs = ` data-open-type="tv" data-open-id="${tvMatch[1]}"`;
-      if (movieMatch) dataAttrs = ` data-open-type="movie" data-open-id="${movieMatch[1]}"`;
+      const dataAttrs =
+        display.openType && display.openId
+          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
+          : "";
 
       return (
         `<div class="profile-rating-item"${dataAttrs}>` +
           `<div>` +
-            `<div class="profile-rating-title">${label}</div>` +
+            `<div class="profile-rating-title">${display.label}</div>` +
             `<div class="profile-rating-key">${row.media_key}</div>` +
           `</div>` +
           `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
