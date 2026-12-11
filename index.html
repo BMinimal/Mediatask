@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -37,42 +37,80 @@
       </style>
 
       <div id="userProfile" class="hidden">
-        <button
-          type="button"
-          id="notifBtn"
-          class="profile-trigger notif-trigger"
-          aria-label="Notifications"
-        >
-          <img src="assets/bell-icon.png" alt="" class="notif-icon" />
-        </button>
-
-      <div class="profile-menu-wrap">
-        <button
-          type="button"
-          id="profileMenuBtn"
-          class="profile-trigger"
-          aria-haspopup="menu"
-          aria-expanded="false"
-        >
-          <img id="userAvatar" src="" alt="" class="hidden" />
-          <span id="userDisplay"></span>
-          <span class="profile-caret" aria-hidden="true">▾</span>
-        </button>
-    
-        <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
-          <button type="button" id="menuProfileBtn" class="profile-menu-item" role="menuitem">
-            Profile
+        <div class="notif-menu-wrap">
+          <button
+            type="button"
+            id="notifBtn"
+            class="profile-trigger notif-trigger"
+            aria-label="Notifications"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="notifDropdown"
+          >
+            <img src="assets/bell-icon.png" alt="" class="notif-icon" />
           </button>
-          <button type="button" id="menuFriendsBtn" class="profile-menu-item" role="menuitem">
-            Friends
+      
+          <div id="notifDropdown" class="notif-dropdown hidden" role="region" aria-label="Notifications">
+            <div class="notif-dropdown-header">
+              <span class="notif-dropdown-title">Notifications</span>
+              <div class="notif-dropdown-actions">
+                <button type="button" id="notifClearAllBtn" class="notif-action-btn">
+                  Clear all
+                </button>
+                <button type="button" id="notifSelectBtn" class="notif-action-btn" aria-pressed="false">
+                  Select
+                </button>
+                <button
+                  type="button"
+                  id="notifDeleteSelectedBtn"
+                  class="notif-action-btn is-danger hidden"
+                  aria-label="Delete selected notifications"
+                  title="Delete selected"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+      
+            <div id="notifList" class="notif-list">
+              <p class="notif-empty">No notifications yet.</p>
+            </div>
+          </div>
+        </div>
+      
+        <div class="profile-menu-wrap">
+          <button
+            type="button"
+            id="profileMenuBtn"
+            class="profile-trigger"
+            aria-haspopup="menu"
+            aria-expanded="false"
+          >
+            <img id="userAvatar" src="" alt="" class="hidden" />
+            <span id="userDisplay"></span>
+            <span class="profile-caret" aria-hidden="true">▾</span>
           </button>
-          <div class="profile-menu-divider" role="separator"></div>
-          <button type="button" id="menuSettingsBtn" class="profile-menu-item" role="menuitem">
-            Settings
-          </button>
-          <button type="button" id="logoutBtn" class="profile-menu-item is-danger" role="menuitem">
-            Sign Out
-          </button>
+      
+          <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
+            <button type="button" id="menuProfileBtn" class="profile-menu-item" role="menuitem">
+              Profile
+            </button>
+            <button type="button" id="menuFriendsBtn" class="profile-menu-item" role="menuitem">
+              Friends
+            </button>
+            <div class="profile-menu-divider" role="separator"></div>
+            <button type="button" id="menuSettingsBtn" class="profile-menu-item" role="menuitem">
+              Settings
+            </button>
+            <button type="button" id="logoutBtn" class="profile-menu-item is-danger" role="menuitem">
+              Sign Out
+            </button>
           </div>
         </div>
       </div>
