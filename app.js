@@ -665,7 +665,7 @@ async function renderProfilePage(slug) {
 
   if (statRatingsEl) statRatingsEl.textContent = String(ratingsRows.length);
   if (statFriendsEl) statFriendsEl.textContent = String(friendsCount);
-  if (statFollowingEl) statFollowingEl.textContent = String(followingCount);
+  if (statFollowingEl) statFollowingEl.textContent = String(followersCount);
   if (statFollowersEl) statFollowersEl.textContent = String(followersCount);
 
   if (!ratingsRows.length) {
