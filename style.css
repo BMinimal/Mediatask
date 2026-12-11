@@ -525,7 +525,6 @@ main.container,
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
 .profile-banner-bg {
