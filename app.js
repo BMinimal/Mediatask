@@ -498,7 +498,7 @@ async function renderProfilePage(slug) {
   if (bannerEl) {
     if (safeBanner) {
       bannerEl.style.backgroundImage =
-        `linear-gradient(180deg, rgba(12, 15, 22, 0.25) 0%, rgba(20, 25, 35, 0.92) 100%), url("${safeBanner}")`;
+        `url("${safeBanner}")`;
       }
     }
   }
