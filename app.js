@@ -897,8 +897,16 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
     .slice(0, MAX_BIO_LENGTH);
   const avatarFile = document.getElementById("profileAvatarFileInput")?.files?.[0] || null;
   const bannerFile = document.getElementById("profileBannerFileInput")?.files?.[0] || null;
-  let avatarUrl = sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "");
-  let bannerUrl = sanitizeAssetUrl(document.getElementById("profileBannerInput")?.value || "");
+
+  const existingAvatar = sanitizeAssetUrl(userProfileData?.avatar_url) || null;
+  const existingBanner = sanitizeAssetUrl(userProfileData?.banner_url) || null;
+
+  let avatarUrl =
+    sanitizeAssetUrl(document.getElementById("profileAvatarInput")?.value || "") ??
+    existingAvatar;
+  let bannerUrl =
+    sanitizeAssetUrl(document.getElementById("profileBannerInput")?.value || "") ??
+    existingBanner;
 
   try {
     if (saveBtn) {
@@ -914,7 +922,7 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
     }
 
     const updatedProfile = {
-      username: newUsername || currentUser?.email || "User",
+      username: newUsername || userProfileData?.username || currentUser?.email || "User",
       avatar_url: avatarUrl,
       banner_url: bannerUrl,
       bio: newBio
@@ -945,9 +953,9 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       if (savedRow) {
         userProfileData = {
           username: savedRow.username || updatedProfile.username,
-          avatar_url: savedRow.avatar_url || null,
-          banner_url: savedRow.banner_url || null,
-          bio: savedRow.bio || ""
+          avatar_url: savedRow.avatar_url ?? updatedProfile.avatar_url,
+          banner_url: savedRow.banner_url ?? updatedProfile.banner_url,
+          bio: savedRow.bio ?? updatedProfile.bio
         };
       } else {
         userProfileData = updatedProfile;
