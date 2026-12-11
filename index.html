@@ -41,33 +41,42 @@
       </style>
 
       <div id="userProfile" class="hidden">
-        <div class="profile-menu-wrap">
-          <button
-            type="button"
-            id="profileMenuBtn"
-            class="profile-trigger"
-            aria-haspopup="menu"
-            aria-expanded="false"
-          >
-            <img id="userAvatar" src="" alt="" class="hidden" />
-            <span id="userDisplay"></span>
-            <span class="profile-caret" aria-hidden="true">▾</span>
-          </button>
+        <button
+          type="button"
+          id="notifBtn"
+          class="profile-trigger notif-trigger"
+          aria-label="Notifications"
+        >
+          <img src="assets/bell-icon.png" alt="" class="notif-icon" />
+        </button>
 
-          <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
-            <button type="button" id="menuProfileBtn" class="profile-menu-item" role="menuitem">
-              Profile
-            </button>
-            <button type="button" id="menuFriendsBtn" class="profile-menu-item" role="menuitem">
-              Friends
-            </button>
-            <div class="profile-menu-divider" role="separator"></div>
-            <button type="button" id="menuSettingsBtn" class="profile-menu-item" role="menuitem">
-              Settings
-            </button>
-            <button type="button" id="logoutBtn" class="profile-menu-item is-danger" role="menuitem">
-              Sign Out
-            </button>
+      <div class="profile-menu-wrap">
+        <button
+          type="button"
+          id="profileMenuBtn"
+          class="profile-trigger"
+          aria-haspopup="menu"
+          aria-expanded="false"
+        >
+          <img id="userAvatar" src="" alt="" class="hidden" />
+          <span id="userDisplay"></span>
+          <span class="profile-caret" aria-hidden="true">▾</span>
+        </button>
+    
+        <div id="profileDropdown" class="profile-dropdown hidden" role="menu">
+          <button type="button" id="menuProfileBtn" class="profile-menu-item" role="menuitem">
+            Profile
+          </button>
+          <button type="button" id="menuFriendsBtn" class="profile-menu-item" role="menuitem">
+            Friends
+          </button>
+          <div class="profile-menu-divider" role="separator"></div>
+          <button type="button" id="menuSettingsBtn" class="profile-menu-item" role="menuitem">
+            Settings
+          </button>
+          <button type="button" id="logoutBtn" class="profile-menu-item is-danger" role="menuitem">
+            Sign Out
+          </button>
           </div>
         </div>
       </div>
