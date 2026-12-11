@@ -430,19 +430,27 @@ async function resolveProfileBySlug(slug) {
 
 const mediaMetaCache = new Map();
 
+function buildWorkerTmdbUrl(tmdbPath) {
+  const params = new URLSearchParams({
+    source: "tmdb",
+    path: tmdbPath
+  });
+  return `${WORKER_URL}?${params.toString()}`;
+}
+
 async function fetchMediaDetails(type, id) {
   const cacheKey = `${type}_${id}`;
   if (mediaMetaCache.has(cacheKey)) {
     return mediaMetaCache.get(cacheKey);
   }
 
-  const endpoint =
+  const tmdbPath =
     type === "tv"
-      ? `${WORKER_URL}/tv/${encodeURIComponent(id)}`
-      : `${WORKER_URL}/movie/${encodeURIComponent(id)}`;
+      ? `/tv/${encodeURIComponent(id)}`
+      : `/movie/${encodeURIComponent(id)}`;
 
   try {
-    const res = await fetch(endpoint);
+    const res = await fetch(buildWorkerTmdbUrl(tmdbPath));
     if (!res.ok) return null;
     const data = await res.json();
     mediaMetaCache.set(cacheKey, data);
@@ -459,9 +467,8 @@ async function fetchSeasonEpisodeTitle(showId, seasonNum, episodeNum) {
   }
 
   try {
-    const res = await fetch(
-      `${WORKER_URL}/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNum)}`
-    );
+    const tmdbPath = `/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNum)}`;
+    const res = await fetch(buildWorkerTmdbUrl(tmdbPath));
     if (!res.ok) return null;
     const seasonData = await res.json();
     const episodes = Array.isArray(seasonData?.episodes) ? seasonData.episodes : [];
@@ -559,6 +566,26 @@ async function renderProfilePage(slug) {
   );
 
   ratingsListEl.innerHTML = enrichedRows
+    .map(({ row, display }) => {
+      const scoreNum = Number(row.score);
+      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
+      const dataAttrs =
+        display.openType && display.openId
+          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
+          : "";
+
+      return (
+        `<div class="profile-rating-item"${dataAttrs}>` +
+          `<div>` +
+            `<div class="profile-rating-title">${display.label}</div>` +
+            `<div class="profile-rating-key">${row.media_key}</div>` +
+          `</div>` +
+          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
+        `</div>`
+      );
+    })
+    .join("");
+  
     .map(({ row, display }) => {
       const scoreNum = Number(row.score);
       const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
