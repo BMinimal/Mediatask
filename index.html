@@ -11,7 +11,23 @@
 </head>
 <body>
   <header class="topbar">
-    <button type="button" id="homeBtn" class="brand-btn">Mediatask</button>
+    <div class="brand-nav-group">
+      <button type="button" id="homeBtn" class="brand-btn">Mediatask</button>
+      <nav class="topbar-nav" aria-label="Primary navigation">
+        <button type="button" id="createBtn" class="topbar-nav-btn">Create</button>
+        <button type="button" id="communitiesBtn" class="topbar-nav-btn">Communities</button>
+      </nav>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search any TV show or movie..."
+        autocomplete="off"
+      />
+      <div id="searchResults" class="search-results hidden"></div>
+    </div>
 
     <div class="search-wrap">
       <input
