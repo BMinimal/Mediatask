@@ -637,14 +637,6 @@ main.container,
   font-size: clamp(1.6rem, 2.6vw, 2.2rem);
 }
 
-.profile-url-caption {
-  order: 2;
-  margin: 0 0 1rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  word-break: break-all;
-}
-
 .profile-bio {
   order: 4;
   margin: 1rem 0 0;
