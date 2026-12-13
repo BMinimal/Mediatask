@@ -595,7 +595,7 @@ main.container,
 
 .profile-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1.5rem;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--border-subtle);
