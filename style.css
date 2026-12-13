@@ -1342,6 +1342,10 @@ body.compact-overviews .ep-row-overview {
     justify-content: center;
   }
 
+  #backFromProfileBtn {
+    margin-left: -0.4rem;
+  }
+
   #mediaView .controls-bar,
   #mediaView #exportArea,
   #mediaView .chart-card,
