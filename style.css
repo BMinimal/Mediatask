@@ -579,6 +579,12 @@ main.container,
   padding: clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
+#backFromProfileBtn {
+  display: inline-block;
+  margin-left: 0.85rem;
+  transform: translateX(-0.35rem);
+}
+
 .profile-page-top {
   display: flex;
   flex-wrap: wrap;
@@ -1331,6 +1337,7 @@ body.compact-overviews .ep-row-overview {
 
   .profile-banner {
     flex-direction: column;
+    align-items: center;
     text-align: center;
   }
 
@@ -1343,6 +1350,7 @@ body.compact-overviews .ep-row-overview {
   }
 
   #backFromProfileBtn {
+    margin-left: 0.5rem;
     transform: translateX(-0.5rem);
   }
 
