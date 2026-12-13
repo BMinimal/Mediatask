@@ -590,7 +590,9 @@ main.container,
 }
 
 #profileView #backFromProfileBtn {
-  margin: 0 0 0 -0.85rem;
+  position: relative;
+  left: -0.75rem;
+  margin: 0;
   flex-shrink: 0;
 }
 
