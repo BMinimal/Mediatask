@@ -1343,7 +1343,7 @@ body.compact-overviews .ep-row-overview {
   }
 
   #backFromProfileBtn {
-    margin-left: -0.4rem;
+    transform: translateX(-0.5rem);
   }
 
   #mediaView .controls-bar,
