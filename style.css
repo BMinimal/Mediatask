@@ -579,13 +579,13 @@ main.container,
   padding: clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
-#backFromProfileBtn {
+#profileView #backFromProfileBtn {
   display: inline-block;
   margin-top: 0.9rem;
-  margin-left: 1rem;
+  margin-left: 0.75rem;
 }
 
-.profile-page-top {
+#profileView .profile-page-top {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -593,11 +593,10 @@ main.container,
   margin-bottom: 1.5rem;
 }
 
-.profile-page-actions {
+#profileView .profile-page-actions {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.6rem;
-  margin-left: auto;
 }
 
 .profile-banner {
