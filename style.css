@@ -576,21 +576,21 @@ main.container,
 }
 
 .profile-page-body {
-  padding: clamp(1.25rem, 2.5vw, 2.25rem);
-}
-
-#profileView #backFromProfileBtn {
-  display: inline-block;
-  margin-top: 0.9rem;
-  margin-left: 0.75rem;
+  padding: 1rem clamp(1.25rem, 2.5vw, 2.25rem) clamp(1.25rem, 2.5vw, 2.25rem);
 }
 
 #profileView .profile-page-top {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
   margin-bottom: 1.5rem;
+}
+
+#profileView #backFromProfileBtn {
+  margin: 0 0 0 -0.35rem;
 }
 
 #profileView .profile-page-actions {
