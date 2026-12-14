@@ -779,16 +779,6 @@ main.container,
   gap: 0.5rem;
 }
 
-/*
-.profile-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.5rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-*/
-
 .profile-banner {
   position: relative;
   overflow: hidden;
@@ -797,49 +787,54 @@ main.container,
   background-repeat: no-repeat;
 }
 
-.banner-hover-edit {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.18s ease;
-  z-index: 2;
-}
-
-.profile-banner:hover .banner-hover-edit:not(.hidden),
-.banner-hover-edit:not(.hidden):focus-visible {
-  opacity: 1;
-}
-
-.profile-banner.is-adjusting .banner-hover-edit {
-  display: none;
-}
-
 .banner-hover-scrim {
   position: absolute;
   inset: 0;
   background: rgba(9, 13, 20, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 2;
+}
+
+.profile-banner.can-edit-banner:hover .banner-hover-scrim,
+.profile-banner.can-edit-banner:focus-within .banner-hover-scrim {
+  opacity: 1;
+}
+
+.profile-banner.is-adjusting .banner-hover-scrim,
+.profile-banner.is-adjusting .banner-hover-btn {
+  display: none;
 }
 
 .banner-hover-btn {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 46px;
   height: 46px;
+  padding: 0;
   border-radius: 999px;
-  background: rgba(20, 25, 35, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(20, 25, 35, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.18s ease, transform 0.14s ease, background 0.14s ease;
+}
+
+.profile-banner.can-edit-banner:hover .banner-hover-btn:not(.hidden),
+.banner-hover-btn:not(.hidden):focus-visible {
+  opacity: 1;
+}
+
+.banner-hover-btn:hover {
+  background: rgba(30, 38, 52, 0.96);
+  transform: translate(-50%, -50%) scale(1.05);
 }
 
 .banner-edit-icon-img {
@@ -847,6 +842,7 @@ main.container,
   height: 20px;
   object-fit: contain;
   display: block;
+  pointer-events: none;
 }
 
 .banner-adjust-box {
@@ -1684,3 +1680,4 @@ body.compact-overviews .ep-row-overview {
     flex-wrap: wrap;
   }
 }
+```[cite: 7]
