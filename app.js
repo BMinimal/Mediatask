@@ -216,32 +216,48 @@ async function uploadProfileAsset(file, kind) {
   return withCacheBust(data.publicUrl);
 }
 
+let isInitialAuthLoaded = false;
+
 async function initAuth() {
   if (!sbClient) return;
+
   const { data: { session } } = await sbClient.auth.getSession();
-  if (session) {
-    currentUser = session.user;
+  currentUser = session?.user || null;
+
+  if (currentUser) {
     await fetchUserProfile();
     updateAuthUI();
     await fetchCloudRatings();
     await refreshSocialData();
+  } else {
+    updateAuthUI();
   }
+  isInitialAuthLoaded = true;
 
-  sbClient.auth.onAuthStateChange(async (_event, session) => {
-    currentUser = session ? session.user : null;
+  sbClient.auth.onAuthStateChange(async (event, session) => {
+    if (event === "INITIAL_SESSION" && isInitialAuthLoaded) return;
+
+    const nextUser = session ? session.user : null;
+    const userChanged = (currentUser?.id || null) !== (nextUser?.id || null);
+    currentUser = nextUser;
+
     if (currentUser) {
-      await fetchUserProfile();
-      await fetchCloudRatings();
-      await refreshSocialData();
+      if (userChanged || !userProfileData) {
+        await fetchUserProfile();
+        await fetchCloudRatings();
+        await refreshSocialData();
+      }
     } else {
       userProfileData = null;
       cloudRatings = {};
       socialState = { profilesById: {}, friendships: [], followingIds: [], followerIds: [] };
       renderSocialPanels();
     }
+
     updateAuthUI();
     renderHeatmap();
-    if (activeProfileSlug) {
+
+    if (userChanged && activeProfileSlug) {
       await renderProfilePage(activeProfileSlug);
     }
   });
