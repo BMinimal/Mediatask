@@ -748,7 +748,6 @@ main.container,
   width: 100%;
   height: clamp(140px, 20vw, 230px);
   background-size: cover;
-  background-position: center;
   background-repeat: no-repeat;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -806,14 +805,17 @@ main.container,
   padding: 0;
   border: 0;
   background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.18s ease;
   z-index: 2;
 }
 
-.profile-banner:hover .banner-hover-edit,
-.banner-hover-edit:focus-visible {
+.profile-banner:hover .banner-hover-edit:not(.hidden),
+.banner-hover-edit:not(.hidden):focus-visible {
   opacity: 1;
 }
 
