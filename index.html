@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="style.css?v=32" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -213,6 +213,35 @@
               <p class="friends-empty">Loading ratings...</p>
             </div>
           </div>
+
+          <div class="profile-comments-section">
+            <div class="profile-comments-header">
+              <h2>Comments</h2>
+              <label id="profileCommentsPrivacyWrap" class="comments-privacy-toggle hidden">
+                <input type="checkbox" id="profileCommentsFriendsOnlyToggle" />
+                <span>Friends only</span>
+              </label>
+            </div>
+
+            <form id="profileCommentForm" class="profile-comment-form hidden">
+              <textarea
+                id="profileCommentInput"
+                rows="2"
+                maxlength="500"
+                placeholder="Add a comment..."
+              ></textarea>
+              <div class="profile-comment-form-footer">
+                <span id="profileCommentHint" class="friends-empty"></span>
+                <button type="submit" id="postProfileCommentBtn" class="btn">Post Comment</button>
+              </div>
+            </form>
+
+            <p id="profileCommentLockMsg" class="friends-empty hidden"></p>
+
+            <div id="profileCommentsList" class="profile-comments-list">
+              <p class="friends-empty">No comments yet.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -366,6 +395,10 @@
       <div class="settings-option">
         <label for="compactOverviewToggle">Compact episode descriptions</label>
         <input type="checkbox" id="compactOverviewToggle" />
+      </div>
+      <div class="settings-option">
+        <label for="commentsFriendsOnlySetting">Only allow friends to comment on my profile</label>
+        <input type="checkbox" id="commentsFriendsOnlySetting" />
       </div>
       <div class="modal-actions">
         <button type="button" id="closeSettingsModalBtn" class="btn-secondary">Close</button>
