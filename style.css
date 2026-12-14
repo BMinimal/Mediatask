@@ -780,12 +780,124 @@ main.container,
   gap: 0.5rem;
 }
 
+/*
 .profile-banner {
   display: flex;
   align-items: flex-start;
   gap: 1.5rem;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--border-subtle);
+}
+*/
+
+.profile-banner {
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+}
+
+.banner-hover-edit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 2;
+}
+
+.profile-banner:hover .banner-hover-edit,
+.banner-hover-edit:focus-visible {
+  opacity: 1;
+}
+
+.profile-banner.is-adjusting .banner-hover-edit {
+  display: none;
+}
+
+.banner-hover-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 13, 20, 0.52);
+}
+
+.banner-hover-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: rgba(20, 25, 35, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.banner-edit-icon-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.banner-adjust-box {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+.banner-adjust-box.is-dragging {
+  cursor: grabbing;
+}
+
+.banner-adjust-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.banner-adjust-toolbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: rgba(9, 13, 20, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.banner-adjust-coords {
+  font-size: 0.8rem;
+  color: #e5e7eb;
+  font-variant-numeric: tabular-nums;
+}
+
+.banner-adjust-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.banner-adjust-btn {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
 }
 
 .profile-page-avatar,
