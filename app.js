@@ -707,6 +707,146 @@ async function renderProfilePage(slug) {
   });
 }
 
+async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
+  const listEl = document.getElementById("profileCommentsList");
+  const formEl = document.getElementById("profileCommentForm");
+  const lockMsgEl = document.getElementById("profileCommentLockMsg");
+  const privacyWrap = document.getElementById("profileCommentsPrivacyWrap");
+  const privacyToggle = document.getElementById("profileCommentsFriendsOnlyToggle");
+
+  const viewer = currentUser;
+  const friendsOnly = Boolean(profile.comments_friends_only);
+
+  if (privacyWrap && privacyToggle) {
+    privacyWrap.classList.toggle("hidden", !isOwnProfile);
+    privacyToggle.checked = friendsOnly;
+  }
+
+  const canComment = Boolean(
+    viewer && (isOwnProfile || !friendsOnly || isAcceptedFriend)
+  );
+
+  if (formEl) formEl.classList.toggle("hidden", !canComment);
+  if (lockMsgEl) {
+    if (!viewer) {
+      lockMsgEl.textContent = "Sign in to leave a comment.";
+      lockMsgEl.classList.remove("hidden");
+    } else if (!canComment && friendsOnly) {
+      lockMsgEl.textContent = "This user only allows friends to comment on their profile.";
+      lockMsgEl.classList.remove("hidden");
+    } else {
+      lockMsgEl.classList.add("hidden");
+    }
+  }
+
+  const { data: comments, error } = await supabaseClient
+    .from("profile_comments")
+    .select(`
+      id,
+      profile_id,
+      author_id,
+      body,
+      created_at,
+      author:profiles!profile_comments_author_id_fkey (
+        id,
+        username,
+        avatar_url
+      )
+    `)
+    .eq("profile_id", profile.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    listEl.innerHTML = `<p class="friends-empty">Could not load comments.</p>`;
+    return;
+  }
+
+  if (!comments || comments.length === 0) {
+    listEl.innerHTML = `<p class="friends-empty">No comments yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = "";
+  comments.forEach((c) => {
+    const authorName = c.author?.username || "User";
+    const canDelete = Boolean(
+      viewer && (viewer.id === c.author_id || viewer.id === c.profile_id)
+    );
+
+    const item = document.createElement("div");
+    item.className = "profile-comment-item";
+
+    const avatar = c.author?.avatar_url
+      ? Object.assign(document.createElement("img"), {
+          src: c.author.avatar_url,
+          alt: authorName,
+          className: "profile-comment-avatar",
+        })
+      : Object.assign(document.createElement("div"), {
+          textContent: authorName.charAt(0).toUpperCase(),
+          className: "profile-comment-avatar",
+        });
+
+    const main = document.createElement("div");
+    main.className = "profile-comment-main";
+
+    const meta = document.createElement("div");
+    meta.className = "profile-comment-meta";
+
+    const leftMeta = document.createElement("div");
+    const authorBtn = document.createElement("button");
+    authorBtn.type = "button";
+    authorBtn.className = "profile-comment-author";
+    authorBtn.textContent = authorName;
+    authorBtn.addEventListener("click", () => openPublicProfile(c.author_id));
+
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "profile-comment-time";
+    timeSpan.textContent = " · " + new Date(c.created_at).toLocaleDateString();
+
+    leftMeta.append(authorBtn, timeSpan);
+    meta.appendChild(leftMeta);
+
+    if (canDelete) {
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "profile-comment-delete";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", async () => {
+        const { error: delErr } = await supabaseClient
+          .from("profile_comments")
+          .delete()
+          .eq("id", c.id);
+        if (!delErr) loadProfileComments(profile, isOwnProfile, isAcceptedFriend);
+      });
+      meta.appendChild(delBtn);
+    }
+
+    const bodyP = document.createElement("p");
+    bodyP.className = "profile-comment-body";
+    bodyP.textContent = c.body;
+
+    main.append(meta, bodyP);
+    item.append(avatar, main);
+    listEl.appendChild(item);
+  });
+}
+
+async function updateCommentsFriendsOnly(enabled) {
+  if (!currentUser) return;
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({ comments_friends_only: Boolean(enabled) })
+    .eq("id", currentUser.id);
+
+  if (!error) {
+    const profileToggle = document.getElementById("profileCommentsFriendsOnlyToggle");
+    const settingsToggle = document.getElementById("commentsFriendsOnlySetting");
+    if (profileToggle) profileToggle.checked = Boolean(enabled);
+    if (settingsToggle) settingsToggle.checked = Boolean(enabled);
+  }
+}
+
 document.getElementById("backFromProfileBtn")?.addEventListener("click", () => {
   navigateToHome(true);
 });
