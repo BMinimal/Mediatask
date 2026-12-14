@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=35" />
+  <link rel="stylesheet" href="style.css?v=36" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -170,27 +170,28 @@
 
     <section id="profileView" class="hidden">
       <div class="profile-page-card">
-        <div id="profileBanner" class="profile-banner-bg"></div>
-            <button
-              type="button"
-              id="bannerEditTrigger"
-              class="banner-hover-edit hidden"
-              aria-label="Adjust profile banner"
-              title="Adjust banner"
-            >
+        <div id="profileBanner" class="profile-banner-bg profile-banner">
+          <button
+            type="button"
+            id="bannerEditTrigger"
+            class="banner-hover-edit hidden"
+            aria-label="Adjust profile banner"
+            title="Adjust banner"
+          >
             <span class="banner-hover-scrim"></span>
             <span class="banner-hover-btn">
               <img src="assets/edit.png" alt="Edit banner" class="banner-edit-icon-img" />
             </span>
           </button>
-    
-        <div id="bannerAdjustBox" class="banner-adjust-box hidden">
-          <div class="banner-adjust-grid" aria-hidden="true"></div>
-          <div class="banner-adjust-toolbar">
-            <span id="bannerAdjustCoords" class="banner-adjust-coords">50% 50%</span>
-            <div class="banner-adjust-actions">
-              <button type="button" id="cancelBannerAdjustBtn" class="btn-secondary banner-adjust-btn">Cancel</button>
-              <button type="button" id="saveBannerAdjustBtn" class="btn banner-adjust-btn">Save Position</button>
+
+          <div id="bannerAdjustBox" class="banner-adjust-box hidden">
+            <div class="banner-adjust-grid" aria-hidden="true"></div>
+            <div class="banner-adjust-toolbar">
+              <span id="bannerAdjustCoords" class="banner-adjust-coords">50% 50%</span>
+              <div class="banner-adjust-actions">
+                <button type="button" id="cancelBannerAdjustBtn" class="btn-secondary banner-adjust-btn">Cancel</button>
+                <button type="button" id="saveBannerAdjustBtn" class="btn banner-adjust-btn">Save Position</button>
+              </div>
             </div>
           </div>
         </div>
@@ -457,6 +458,7 @@
       }
     })();
   </script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
+```[cite: 7, 8, 9]
