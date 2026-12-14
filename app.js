@@ -647,6 +647,25 @@ async function renderProfilePage(slug) {
   }
 
   const isOwnProfile = Boolean(currentUser && currentUser.id === targetProfile.id);
+  const followBtn = document.getElementById("profileFollowBtn");
+  const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
+
+  if (!currentUser || isOwnProfile) {
+    followBtn?.classList.add("hidden");
+    removeFriendBtn?.classList.add("hidden");
+  } else {
+    const isFollowingTarget = socialState.followingIds.includes(targetProfile.id);
+    if (followBtn) {
+      followBtn.textContent = isFollowingTarget ? "Following" : "Follow";
+      followBtn.classList.toggle("btn-secondary", isFollowingTarget);
+      followBtn.classList.toggle("btn", !isFollowingTarget);
+      followBtn.classList.remove("hidden");
+    }
+    if (removeFriendBtn) {
+      removeFriendBtn.classList.toggle("hidden", !isAcceptedFriend);
+    }
+  }
+  
   if (isOwnProfile && editBtn) {
     editBtn.classList.remove("hidden");
   }
@@ -1002,6 +1021,71 @@ document.getElementById("backFromProfileBtn")?.addEventListener("click", () => {
 
 document.getElementById("editOwnProfileBtn")?.addEventListener("click", () => {
   openProfileEditModal();
+});
+
+document.getElementById("profileFollowBtn")?.addEventListener("click", async () => {
+  const targetId = activeProfileContext.profile?.id;
+  if (!sbClient || !currentUser || !targetId || targetId === currentUser.id) return;
+
+  const followBtn = document.getElementById("profileFollowBtn");
+  const isCurrentlyFollowing = socialState.followingIds.includes(targetId);
+  if (followBtn) followBtn.disabled = true;
+
+  try {
+    const { error } = isCurrentlyFollowing
+      ? await sbClient
+          .from("user_follows")
+          .delete()
+          .eq("follower_id", currentUser.id)
+          .eq("following_id", targetId)
+      : await sbClient
+          .from("user_follows")
+          .insert({
+            follower_id: currentUser.id,
+            following_id: targetId
+          });
+
+    if (error) {
+      console.error("Failed to update follow state:", error);
+      return;
+    }
+
+    await refreshSocialData();
+    if (activeProfileSlug) {
+      await renderProfilePage(activeProfileSlug);
+    }
+  } finally {
+    if (followBtn) followBtn.disabled = false;
+  }
+});
+
+document.getElementById("profileRemoveFriendBtn")?.addEventListener("click", async () => {
+  const targetId = activeProfileContext.profile?.id;
+  if (!sbClient || !currentUser || !targetId || targetId === currentUser.id) return;
+
+  const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
+  if (removeFriendBtn) removeFriendBtn.disabled = true;
+
+  try {
+    const { error } = await sbClient
+      .from("friendships")
+      .delete()
+      .or(
+        `and(requester_id.eq.${currentUser.id},addressee_id.eq.${targetId}),and(requester_id.eq.${targetId},addressee_id.eq.${currentUser.id})`
+      );
+
+    if (error) {
+      console.error("Failed to remove friend:", error);
+      return;
+    }
+
+    await refreshSocialData();
+    if (activeProfileSlug) {
+      await renderProfilePage(activeProfileSlug);
+    }
+  } finally {
+    if (removeFriendBtn) removeFriendBtn.disabled = false;
+  }
 });
 
 const notifBtn = document.getElementById("notifBtn");
