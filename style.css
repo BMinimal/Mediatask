@@ -1069,6 +1069,13 @@ body.compact-overviews .ep-row-overview {
   gap: 0.5rem;
 }
 
+.profile-identity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
 .profile-page-avatar,
 .profile-page-avatar-fallback {
   width: 88px;
@@ -1092,48 +1099,25 @@ body.compact-overviews .ep-row-overview {
   color: var(--text-primary);
 }
 
-.profile-header-row {
+.profile-banner-meta {
   display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  margin-bottom: 1.15rem;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.profile-header-row h1 {
-  margin: 0;
+.profile-banner-meta h1 {
+  margin: 0 0 0.65rem;
   font-size: clamp(1.6rem, 2.6vw, 2.2rem);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.profile-banner-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.profile-banner-meta h1 {
-  order: 1;
-  margin: 0 0 0.25rem;
-  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
-}
-
 .profile-stats-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem 1.25rem;
-}
-
-.profile-bio {
-  margin: 1rem 0 0;
-  max-width: 62ch;
-  font-size: 0.94rem;
-  line-height: 1.5;
-  color: var(--text-primary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+  gap: 0.75rem 1rem;
 }
 
 .profile-stat {
@@ -1154,6 +1138,16 @@ body.compact-overviews .ep-row-overview {
 .profile-stat span {
   font-size: 0.75rem;
   color: var(--text-secondary);
+}
+
+.profile-bio {
+  margin: 0.85rem 0 0;
+  max-width: 62ch;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .profile-ratings-section {
@@ -1623,14 +1617,9 @@ body.compact-overviews .ep-row-overview {
     max-width: none;
   }
 
-  .profile-banner {
+  .profile-identity-row {
     flex-direction: column;
     align-items: center;
-    text-align: center;
-  }
-
-  .profile-header-row {
-    flex-direction: column;
     text-align: center;
   }
 
