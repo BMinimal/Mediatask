@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=33" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -224,15 +224,27 @@
             </div>
 
             <form id="profileCommentForm" class="profile-comment-form hidden">
-              <textarea
-                id="profileCommentInput"
-                rows="2"
-                maxlength="500"
-                placeholder="Add a comment..."
-              ></textarea>
+              <div class="profile-comment-compose-row">
+                <img
+                  id="profileCommentComposerAvatar"
+                  src=""
+                  alt=""
+                  class="profile-comment-composer-avatar hidden"
+                />
+                <div
+                  id="profileCommentComposerAvatarFallback"
+                  class="profile-comment-composer-avatar profile-comment-composer-fallback"
+                >?</div>
+                <textarea
+                  id="profileCommentInput"
+                  rows="1"
+                  maxlength="500"
+                  placeholder="Add a comment"
+                ></textarea>
+              </div>
               <div class="profile-comment-form-footer">
                 <span id="profileCommentHint" class="friends-empty"></span>
-                <button type="submit" id="postProfileCommentBtn" class="btn">Post Comment</button>
+                <button type="submit" id="postProfileCommentBtn" class="btn">Post</button>
               </div>
             </form>
 
