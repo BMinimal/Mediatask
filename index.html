@@ -171,6 +171,29 @@
     <section id="profileView" class="hidden">
       <div class="profile-page-card">
         <div id="profileBanner" class="profile-banner-bg"></div>
+            <button
+              type="button"
+              id="bannerEditTrigger"
+              class="banner-hover-edit hidden"
+              aria-label="Adjust profile banner"
+              title="Adjust banner"
+            >
+            <span class="banner-hover-scrim"></span>
+            <span class="banner-hover-btn">
+              <img src="assets/edit-icon.png" alt="Edit banner" class="banner-edit-icon-img" />
+            </span>
+          </button>
+    
+        <div id="bannerAdjustBox" class="banner-adjust-box hidden">
+          <div class="banner-adjust-grid" aria-hidden="true"></div>
+          <div class="banner-adjust-toolbar">
+            <span id="bannerAdjustCoords" class="banner-adjust-coords">50% 50%</span>
+            <div class="banner-adjust-actions">
+              <button type="button" id="cancelBannerAdjustBtn" class="btn-secondary banner-adjust-btn">Cancel</button>
+              <button type="button" id="saveBannerAdjustBtn" class="btn banner-adjust-btn">Save Position</button>
+            </div>
+          </div>
+        </div>
 
         <div class="profile-page-body">
           <div class="profile-page-top">
