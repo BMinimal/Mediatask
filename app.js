@@ -28,6 +28,11 @@ let currentMedia = null;
 let viewMode = "tmdb";
 let activeRateKey = null;
 let activeProfileSlug = null;
+let activeProfileContext = {
+  profile: null,
+  isOwnProfile: false,
+  isAcceptedFriend: false
+};
 
 let activeSocialTab = "friends";
 let socialState = {
@@ -134,11 +139,15 @@ function applyAppSettings() {
   const settings = getAppSettings();
   const compactToggle = document.getElementById("compactOverviewToggle");
   const defaultSourceSelect = document.getElementById("defaultSourceSelect");
+  const commentsFriendsOnlySetting = document.getElementById("commentsFriendsOnlySetting");
 
   document.body.classList.toggle("compact-overviews", Boolean(settings.compactOverviews));
   if (compactToggle) compactToggle.checked = Boolean(settings.compactOverviews);
   if (defaultSourceSelect && settings.defaultSource) {
     defaultSourceSelect.value = settings.defaultSource;
+  }
+  if (commentsFriendsOnlySetting) {
+    commentsFriendsOnlySetting.checked = Boolean(userProfileData?.comments_friends_only);
   }
 }
 
@@ -235,7 +244,7 @@ async function fetchUserProfile() {
 
   const { data, error } = await sbClient
     .from("profiles")
-    .select("username, avatar_url, banner_url, bio")
+    .select("username, avatar_url, banner_url, bio, comments_friends_only")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -248,8 +257,13 @@ async function fetchUserProfile() {
       username: data.username || "",
       avatar_url: data.avatar_url || null,
       banner_url: data.banner_url || null,
-      bio: data.bio || ""
+      bio: data.bio || "",
+      comments_friends_only: Boolean(data.comments_friends_only)
     };
+    const commentsFriendsOnlySetting = document.getElementById("commentsFriendsOnlySetting");
+    if (commentsFriendsOnlySetting) {
+      commentsFriendsOnlySetting.checked = userProfileData.comments_friends_only;
+    }
     return;
   }
 
@@ -266,7 +280,8 @@ async function fetchUserProfile() {
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
     banner_url: null,
-    bio: ""
+    bio: "",
+    comments_friends_only: false
   };
 
   await sbClient.from("profiles").upsert({
@@ -275,6 +290,7 @@ async function fetchUserProfile() {
     avatar_url: fallbackAvatar,
     banner_url: null,
     bio: "",
+    comments_friends_only: false,
     updated_at: new Date().toISOString()
   });
 }
@@ -381,7 +397,7 @@ async function resolveProfileBySlug(slug) {
     if (uuidRegex.test(clean)) {
       const { data } = await sbClient
         .from("profiles")
-        .select("id, username, avatar_url, banner_url, bio")
+        .select("id, username, avatar_url, banner_url, bio, comments_friends_only")
         .eq("id", clean)
         .maybeSingle();
       if (data) return data;
@@ -392,21 +408,22 @@ async function resolveProfileBySlug(slug) {
     });
     if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
       const found = rpcData[0];
-      if (!("banner_url" in found) || !("bio" in found)) {
+      if (!("banner_url" in found) || !("bio" in found) || !("comments_friends_only" in found)) {
         const { data: fullRow } = await sbClient
           .from("profiles")
-          .select("banner_url, bio")
+          .select("banner_url, bio, comments_friends_only")
           .eq("id", found.id)
           .maybeSingle();
         found.banner_url = fullRow?.banner_url ?? found.banner_url ?? null;
         found.bio = fullRow?.bio ?? found.bio ?? "";
+        found.comments_friends_only = Boolean(fullRow?.comments_friends_only ?? found.comments_friends_only);
       }
       return found;
     }
 
     const { data: directData } = await sbClient
       .from("profiles")
-      .select("id, username, avatar_url, banner_url, bio")
+      .select("id, username, avatar_url, banner_url, bio, comments_friends_only")
       .ilike("username", clean)
       .maybeSingle();
     if (directData) return directData;
@@ -420,7 +437,8 @@ async function resolveProfileBySlug(slug) {
         username: myName,
         avatar_url: userProfileData?.avatar_url || null,
         banner_url: userProfileData?.banner_url || null,
-        bio: userProfileData?.bio || ""
+        bio: userProfileData?.bio || "",
+        comments_friends_only: Boolean(userProfileData?.comments_friends_only)
       };
     }
   }
@@ -564,6 +582,7 @@ async function renderProfilePage(slug) {
   const targetProfile = await resolveProfileBySlug(decodedSlug);
 
   if (!targetProfile) {
+    activeProfileContext = { profile: null, isOwnProfile: false, isAcceptedFriend: false };
     usernameEl.textContent = decodedSlug;
     avatarEl?.classList.add("hidden");
     if (fallbackEl) {
@@ -578,6 +597,11 @@ async function renderProfilePage(slug) {
       '<p class="friends-empty">No public profile found for "' +
       decodedSlug +
       '".</p>';
+    document.getElementById("profileCommentForm")?.classList.add("hidden");
+    document.getElementById("profileCommentsPrivacyWrap")?.classList.add("hidden");
+    document.getElementById("profileCommentLockMsg")?.classList.add("hidden");
+    const commentsListEl = document.getElementById("profileCommentsList");
+    if (commentsListEl) commentsListEl.innerHTML = '<p class="friends-empty">No comments yet.</p>';
     return;
   }
 
@@ -631,9 +655,10 @@ async function renderProfilePage(slug) {
   let friendsCount = 0;
   let followingCount = 0;
   let followersCount = 0;
+  let isAcceptedFriend = false;
 
   if (sbClient) {
-    const [ratingsRes, friendsRes, followingRes, followersRes] = await Promise.all([
+    const queries = [
       sbClient
         .from("user_ratings")
         .select("media_key, score, updated_at")
@@ -652,12 +677,28 @@ async function renderProfilePage(slug) {
         .from("user_follows")
         .select("follower_id")
         .eq("following_id", targetProfile.id)
-    ]);
+    ];
+
+    if (currentUser && !isOwnProfile) {
+      queries.push(
+        sbClient
+          .from("friendships")
+          .select("id")
+          .eq("status", "accepted")
+          .or(
+            `and(requester_id.eq.${currentUser.id},addressee_id.eq.${targetProfile.id}),and(requester_id.eq.${targetProfile.id},addressee_id.eq.${currentUser.id})`
+          )
+          .maybeSingle()
+      );
+    }
+
+    const [ratingsRes, friendsRes, followingRes, followersRes, friendCheckRes] = await Promise.all(queries);
 
     ratingsRows = ratingsRes.data || [];
     friendsCount = (friendsRes.data || []).length;
     followingCount = (followingRes.data || []).length;
     followersCount = (followersRes.data || []).length;
+    isAcceptedFriend = Boolean(friendCheckRes?.data);
   } else if (isOwnProfile) {
     const localMap = getUserRatings();
     ratingsRows = Object.entries(localMap).map(([media_key, score]) => ({ media_key, score }));
@@ -665,46 +706,47 @@ async function renderProfilePage(slug) {
 
   if (statRatingsEl) statRatingsEl.textContent = String(ratingsRows.length);
   if (statFriendsEl) statFriendsEl.textContent = String(friendsCount);
-  if (statFollowingEl) statFollowingEl.textContent = String(followersCount);
+  if (statFollowingEl) statFollowingEl.textContent = String(followingCount);
   if (statFollowersEl) statFollowersEl.textContent = String(followersCount);
 
   if (!ratingsRows.length) {
     ratingsListEl.innerHTML = '<p class="friends-empty">No ratings saved yet.</p>';
-    return;
+  } else {
+    const enrichedRows = await Promise.all(
+      ratingsRows.map(async row => {
+        const display = await resolveRatingCardDisplay(row.media_key);
+        return { row, display };
+      })
+    );
+
+    ratingsListEl.innerHTML = enrichedRows
+      .map(({ row, display }) => {
+        const scoreNum = Number(row.score);
+        const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
+        const dataAttrs =
+          display.openType && display.openId
+            ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
+            : "";
+
+        return (
+          `<div class="profile-rating-item"${dataAttrs}>` +
+          `<div>` +
+          `<div class="profile-rating-title">${display.label}</div>` +
+          `</div>` +
+          `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
+          `</div>`
+        );
+      })
+      .join("");
+
+    ratingsListEl.querySelectorAll("[data-open-type]").forEach(item => {
+      item.addEventListener("click", () => {
+        loadMedia(item.dataset.openType, item.dataset.openId);
+      });
+    });
   }
 
-  const enrichedRows = await Promise.all(
-    ratingsRows.map(async row => {
-      const display = await resolveRatingCardDisplay(row.media_key);
-      return { row, display };
-    })
-  );
-
-  ratingsListEl.innerHTML = enrichedRows
-    .map(({ row, display }) => {
-      const scoreNum = Number(row.score);
-      const badgeColor = getScoreColor(scoreNum) || "#9ca3af";
-      const dataAttrs =
-        display.openType && display.openId
-          ? ` data-open-type="${display.openType}" data-open-id="${display.openId}"`
-          : "";
-
-      return (
-        `<div class="profile-rating-item"${dataAttrs}>` +
-        `<div>` +
-        `<div class="profile-rating-title">${display.label}</div>` +
-        `</div>` +
-        `<span class="poster-badge" style="position:static;background:${badgeColor}">${scoreNum.toFixed(1)}</span>` +
-        `</div>`
-      );
-    })
-    .join("");
-
-  ratingsListEl.querySelectorAll("[data-open-type]").forEach(item => {
-    item.addEventListener("click", () => {
-      loadMedia(item.dataset.openType, item.dataset.openId);
-    });
-  });
+  await loadProfileComments(targetProfile, isOwnProfile, isAcceptedFriend);
 }
 
 async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
@@ -873,19 +915,79 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
 }
 
 async function updateCommentsFriendsOnly(enabled) {
-  if (!currentUser) return;
-  const { error } = await supabaseClient
+  const checked = Boolean(enabled);
+  if (!sbClient || !currentUser) return;
+
+  const { error } = await sbClient
     .from("profiles")
-    .update({ comments_friends_only: Boolean(enabled) })
+    .update({ comments_friends_only: checked, updated_at: new Date().toISOString() })
     .eq("id", currentUser.id);
 
   if (!error) {
+    if (userProfileData) {
+      userProfileData.comments_friends_only = checked;
+    }
+    if (activeProfileContext.profile && activeProfileContext.profile.id === currentUser.id) {
+      activeProfileContext.profile.comments_friends_only = checked;
+    }
     const profileToggle = document.getElementById("profileCommentsFriendsOnlyToggle");
     const settingsToggle = document.getElementById("commentsFriendsOnlySetting");
-    if (profileToggle) profileToggle.checked = Boolean(enabled);
-    if (settingsToggle) settingsToggle.checked = Boolean(enabled);
+    if (profileToggle) profileToggle.checked = checked;
+    if (settingsToggle) settingsToggle.checked = checked;
+    if (activeProfileContext.profile) {
+      await loadProfileComments(
+        activeProfileContext.profile,
+        activeProfileContext.isOwnProfile,
+        activeProfileContext.isAcceptedFriend
+      );
+    }
   }
 }
+
+document.getElementById("profileCommentForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const inputEl = document.getElementById("profileCommentInput");
+  const hintEl = document.getElementById("profileCommentHint");
+  const submitBtn = document.getElementById("postProfileCommentBtn");
+  const target = activeProfileContext.profile;
+
+  if (!sbClient || !currentUser || !target || !inputEl) return;
+  const body = inputEl.value.trim();
+  if (!body) return;
+
+  if (hintEl) hintEl.textContent = "";
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    const { error } = await sbClient.from("profile_comments").insert({
+      profile_id: target.id,
+      author_id: currentUser.id,
+      body
+    });
+
+    if (error) {
+      if (hintEl) hintEl.textContent = error.message;
+      return;
+    }
+
+    inputEl.value = "";
+    await loadProfileComments(
+      target,
+      activeProfileContext.isOwnProfile,
+      activeProfileContext.isAcceptedFriend
+    );
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+});
+
+document.getElementById("profileCommentsFriendsOnlyToggle")?.addEventListener("change", async (e) => {
+  await updateCommentsFriendsOnly(e.target.checked);
+});
+
+document.getElementById("commentsFriendsOnlySetting")?.addEventListener("change", async (e) => {
+  await updateCommentsFriendsOnly(e.target.checked);
+});
 
 document.getElementById("profileCommentInput")?.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) {
@@ -1121,14 +1223,15 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       username: nextUsername,
       avatar_url: rowPayload.avatar_url ?? null,
       banner_url: rowPayload.banner_url ?? null,
-      bio: newBio
+      bio: newBio,
+      comments_friends_only: Boolean(userProfileData?.comments_friends_only)
     };
 
     if (sbClient && currentUser) {
       const { data: savedRow, error } = await sbClient
         .from("profiles")
         .upsert(rowPayload, { onConflict: "id" })
-        .select("username, avatar_url, banner_url, bio")
+        .select("username, avatar_url, banner_url, bio, comments_friends_only")
         .single();
 
       if (error) {
@@ -1140,7 +1243,8 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
         username: savedRow?.username ?? updatedProfile.username,
         avatar_url: savedRow?.avatar_url ?? updatedProfile.avatar_url,
         banner_url: savedRow?.banner_url ?? updatedProfile.banner_url,
-        bio: savedRow?.bio ?? updatedProfile.bio
+        bio: savedRow?.bio ?? updatedProfile.bio,
+        comments_friends_only: Boolean(savedRow?.comments_friends_only ?? updatedProfile.comments_friends_only)
       };
     } else {
       userProfileData = updatedProfile;
@@ -1556,6 +1660,7 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
       avatar_url: null,
       banner_url: null,
       bio: "",
+      comments_friends_only: false,
       updated_at: new Date().toISOString()
     });
   }
@@ -1706,10 +1811,10 @@ async function loadMedia(type, id) {
       fetchAPI("sg", "/shows/" + id + "/episodes"),
       imdbId
         ? Promise.all(
-          validSeasons.map(s =>
-            fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId) + "&Season=" + s.season_number)
+            validSeasons.map(s =>
+              fetchAPI("omdb", "?i=" + encodeURIComponent(imdbId) + "&Season=" + s.season_number)
+            )
           )
-        )
         : Promise.resolve([])
     ]);
 
@@ -1794,8 +1899,8 @@ function updateFooterAttribution() {
     footer.innerHTML =
       'Generated with Mediatask - Community Ratings via ' +
       '<a href="' + url + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:0.35rem;color:#9ca3af;text-decoration:underline;vertical-align:middle;">' +
-      '<img src="' + logoUrl + '" alt="Series Graph" crossorigin="anonymous" style="height:16px;width:auto;display:inline-block;" onerror="this.style.display=\'none\';" />' +
-      '<span>Series Graph</span>' +
+        '<img src="' + logoUrl + '" alt="Series Graph" crossorigin="anonymous" style="height:16px;width:auto;display:inline-block;" onerror="this.style.display=\'none\';" />' +
+        '<span>Series Graph</span>' +
       '</a>';
   } else if (viewMode === "imdb") {
     footer.textContent = "Generated with Mediatask - IMDb Scores via OMDb";
@@ -1815,8 +1920,8 @@ function renderScorePill(sourceLabel, rawScore, isHighlighted) {
 
   return (
     `<div class="ep-score-col${isHighlighted ? " is-active-source" : ""}">` +
-    `<span class="ep-score-label">${sourceLabel}</span>` +
-    `<span class="ep-score-badge${valid ? "" : " is-empty"}"${style}>${text}</span>` +
+      `<span class="ep-score-label">${sourceLabel}</span>` +
+      `<span class="ep-score-badge${valid ? "" : " is-empty"}"${style}>${text}</span>` +
     `</div>`
   );
 }
@@ -1836,17 +1941,17 @@ function renderHeatmap() {
 
     container.innerHTML =
       `<div class="movie-ratings-panel">` +
-      `<div class="movie-summary-copy">` +
-      `<h3>${currentMedia.details.title}</h3>` +
-      `<p>${currentMedia.details.overview || "No synopsis available."}</p>` +
-      `<button type="button" class="btn" id="movieRateBtn">Rate Movie</button>` +
-      `</div>` +
-      `<div class="ep-scores-group">` +
-      renderScorePill("TMDB", tmdbVal, viewMode === "tmdb") +
-      renderScorePill("IMDb", imdbVal, viewMode === "imdb") +
-      renderScorePill("Series Graph", null, viewMode === "sg") +
-      renderScorePill("Personal", userVal, viewMode === "user") +
-      `</div>` +
+        `<div class="movie-summary-copy">` +
+          `<h3>${currentMedia.details.title}</h3>` +
+          `<p>${currentMedia.details.overview || "No synopsis available."}</p>` +
+          `<button type="button" class="btn" id="movieRateBtn">Rate Movie</button>` +
+        `</div>` +
+        `<div class="ep-scores-group">` +
+          renderScorePill("TMDB", tmdbVal, viewMode === "tmdb") +
+          renderScorePill("IMDb", imdbVal, viewMode === "imdb") +
+          renderScorePill("Series Graph", null, viewMode === "sg") +
+          renderScorePill("Personal", userVal, viewMode === "user") +
+        `</div>` +
       `</div>`;
 
     document.getElementById("movieRateBtn")?.addEventListener("click", () => {
@@ -1891,22 +1996,22 @@ function renderHeatmap() {
 
       return (
         `<div class="ep-row" role="button" tabindex="0" data-key="${rKey}" data-season="${sNum}" data-episode="${eNum}">` +
-        `<div class="ep-thumb-wrap">` +
-        (stillSrc
-          ? `<img class="ep-thumb" src="${stillSrc}" alt="${epCode} preview" loading="lazy" />`
-          : `<div class="ep-thumb ep-thumb-placeholder">${epCode}</div>`) +
-        `<span class="ep-code-tag">${epCode}</span>` +
-        `</div>` +
-        `<div class="ep-preview-col">` +
-        `<div class="ep-row-title">${epCode} · ${epName}</div>` +
-        `<p class="ep-row-overview">${epOverview}</p>` +
-        `</div>` +
-        `<div class="ep-scores-group">` +
-        renderScorePill("TMDB", tmdbScore, viewMode === "tmdb") +
-        renderScorePill("IMDb", imdbScore, viewMode === "imdb") +
-        renderScorePill("Series Graph", sgScore, viewMode === "sg") +
-        renderScorePill("Personal", personalScore, viewMode === "user") +
-        `</div>` +
+          `<div class="ep-thumb-wrap">` +
+            (stillSrc
+              ? `<img class="ep-thumb" src="${stillSrc}" alt="${epCode} preview" loading="lazy" />`
+              : `<div class="ep-thumb ep-thumb-placeholder">${epCode}</div>`) +
+            `<span class="ep-code-tag">${epCode}</span>` +
+          `</div>` +
+          `<div class="ep-preview-col">` +
+            `<div class="ep-row-title">${epCode} · ${epName}</div>` +
+            `<p class="ep-row-overview">${epOverview}</p>` +
+          `</div>` +
+          `<div class="ep-scores-group">` +
+            renderScorePill("TMDB", tmdbScore, viewMode === "tmdb") +
+            renderScorePill("IMDb", imdbScore, viewMode === "imdb") +
+            renderScorePill("Series Graph", sgScore, viewMode === "sg") +
+            renderScorePill("Personal", personalScore, viewMode === "user") +
+          `</div>` +
         `</div>`
       );
     })
@@ -1914,11 +2019,11 @@ function renderHeatmap() {
 
   container.innerHTML =
     `<div class="season-list-header">` +
-    `<div class="season-heading-control">` +
-    `<label for="seasonSelect" class="sr-only">Choose season</label>` +
-    `<select id="seasonSelect" class="season-heading-select" aria-label="Choose season">${seasonOptionsHtml}</select>` +
-    `</div>` +
-    `<span>${episodes.length} Episodes</span>` +
+      `<div class="season-heading-control">` +
+        `<label for="seasonSelect" class="sr-only">Choose season</label>` +
+        `<select id="seasonSelect" class="season-heading-select" aria-label="Choose season">${seasonOptionsHtml}</select>` +
+      `</div>` +
+      `<span>${episodes.length} Episodes</span>` +
     `</div>` +
     `<div class="ep-list">${rowsHtml}</div>`;
 
