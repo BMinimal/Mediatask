@@ -42,6 +42,45 @@ let socialState = {
   followerIds: []
 };
 
+let bannerPosState = { x: 50, y: 50 };
+let bannerDraftPos = { x: 50, y: 50 };
+let bannerDragStart = null;
+
+function parseBannerPosition(rawPos) {
+  const parts = String(rawPos || "50% 50%")
+    .trim()
+    .split(/\s+/);
+  const x = Math.min(100, Math.max(0, parseFloat(parts[0]) || 50));
+  const y = Math.min(100, Math.max(0, parseFloat(parts[1]) || 50));
+  return { x, y };
+}
+
+function applyBannerPositionStyle(bannerEl, pos) {
+  if (!bannerEl) return;
+  const rx = Math.round(pos.x);
+  const ry = Math.round(pos.y);
+  bannerEl.style.backgroundPosition = `${rx}% ${ry}%`;
+  const coordsEl = document.getElementById("bannerAdjustCoords");
+  if (coordsEl) coordsEl.textContent = `${rx}% ${ry}%`;
+}
+
+function setBannerAdjustMode(active, bannerEl) {
+  const adjustBox = document.getElementById("bannerAdjustBox");
+  if (!bannerEl || !adjustBox) return;
+
+  bannerEl.classList.toggle("is-adjusting", active);
+  adjustBox.classList.toggle("hidden", !active);
+
+  if (active) {
+    bannerDraftPos = { ...bannerPosState };
+    applyBannerPositionStyle(bannerEl, bannerDraftPos);
+  } else {
+    bannerDragStart = null;
+    adjustBox.classList.remove("is-dragging");
+    applyBannerPositionStyle(bannerEl, bannerPosState);
+  }
+}
+
 function getBasePath() {
   const pathname = window.location.pathname || "/";
   if (pathname === "/Mediatask" || pathname.startsWith("/Mediatask/")) {
@@ -268,7 +307,7 @@ async function fetchUserProfile() {
 
   const { data, error } = await sbClient
     .from("profiles")
-    .select("username, avatar_url, banner_url, bio, comments_friends_only")
+    .select("username, avatar_url, banner_url, banner_position, bio, comments_friends_only")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -281,6 +320,7 @@ async function fetchUserProfile() {
       username: data.username || "",
       avatar_url: data.avatar_url || null,
       banner_url: data.banner_url || null,
+      banner_position: data.banner_position || "50% 50%",
       bio: data.bio || "",
       comments_friends_only: Boolean(data.comments_friends_only)
     };
@@ -304,6 +344,7 @@ async function fetchUserProfile() {
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
     banner_url: null,
+    banner_position: "50% 50%",
     bio: "",
     comments_friends_only: false
   };
@@ -313,6 +354,7 @@ async function fetchUserProfile() {
     username: fallbackUsername,
     avatar_url: fallbackAvatar,
     banner_url: null,
+    banner_position: "50% 50%",
     bio: "",
     comments_friends_only: false,
     updated_at: new Date().toISOString()
@@ -421,7 +463,7 @@ async function resolveProfileBySlug(slug) {
     if (uuidRegex.test(clean)) {
       const { data } = await sbClient
         .from("profiles")
-        .select("id, username, avatar_url, banner_url, bio, comments_friends_only")
+        .select("id, username, avatar_url, banner_url, banner_position, bio, comments_friends_only")
         .eq("id", clean)
         .maybeSingle();
       if (data) return data;
@@ -432,13 +474,14 @@ async function resolveProfileBySlug(slug) {
     });
     if (!rpcErr && Array.isArray(rpcData) && rpcData[0]) {
       const found = rpcData[0];
-      if (!("banner_url" in found) || !("bio" in found) || !("comments_friends_only" in found)) {
+      if (!("banner_url" in found) || !("banner_position" in found) || !("bio" in found) || !("comments_friends_only" in found)) {
         const { data: fullRow } = await sbClient
           .from("profiles")
-          .select("banner_url, bio, comments_friends_only")
+          .select("banner_url, banner_position, bio, comments_friends_only")
           .eq("id", found.id)
           .maybeSingle();
         found.banner_url = fullRow?.banner_url ?? found.banner_url ?? null;
+        found.banner_position = fullRow?.banner_position ?? found.banner_position ?? "50% 50%";
         found.bio = fullRow?.bio ?? found.bio ?? "";
         found.comments_friends_only = Boolean(fullRow?.comments_friends_only ?? found.comments_friends_only);
       }
@@ -447,7 +490,7 @@ async function resolveProfileBySlug(slug) {
 
     const { data: directData } = await sbClient
       .from("profiles")
-      .select("id, username, avatar_url, banner_url, bio, comments_friends_only")
+      .select("id, username, avatar_url, banner_url, banner_position, bio, comments_friends_only")
       .ilike("username", clean)
       .maybeSingle();
     if (directData) return directData;
@@ -461,6 +504,7 @@ async function resolveProfileBySlug(slug) {
         username: myName,
         avatar_url: userProfileData?.avatar_url || null,
         banner_url: userProfileData?.banner_url || null,
+        banner_position: userProfileData?.banner_position || "50% 50%",
         bio: userProfileData?.bio || "",
         comments_friends_only: Boolean(userProfileData?.comments_friends_only)
       };
@@ -574,45 +618,6 @@ async function resolveRatingCardDisplay(mediaKey) {
   };
 }
 
-let bannerPosState = { x: 50, y: 50 };
-let bannerDraftPos = { x: 50, y: 50 };
-let bannerDragStart = null;
-
-function parseBannerPosition(rawPos) {
-  const parts = String(rawPos || "50% 50%")
-    .trim()
-    .split(/\s+/);
-  const x = Math.min(100, Math.max(0, parseFloat(parts[0]) || 50));
-  const y = Math.min(100, Math.max(0, parseFloat(parts[1]) || 50));
-  return { x, y };
-}
-
-function applyBannerPositionStyle(bannerEl, pos) {
-  if (!bannerEl) return;
-  const rx = Math.round(pos.x);
-  const ry = Math.round(pos.y);
-  bannerEl.style.backgroundPosition = `${rx}% ${ry}%`;
-  const coordsEl = document.getElementById("bannerAdjustCoords");
-  if (coordsEl) coordsEl.textContent = `${rx}% ${ry}%`;
-}
-
-function setBannerAdjustMode(active, bannerEl) {
-  const adjustBox = document.getElementById("bannerAdjustBox");
-  if (!bannerEl || !adjustBox) return;
-
-  bannerEl.classList.toggle("is-adjusting", active);
-  adjustBox.classList.toggle("hidden", !active);
-
-  if (active) {
-    bannerDraftPos = { ...bannerPosState };
-    applyBannerPositionStyle(bannerEl, bannerDraftPos);
-  } else {
-    bannerDragStart = null;
-    adjustBox.classList.remove("is-dragging");
-    applyBannerPositionStyle(bannerEl, bannerPosState);
-  }
-}
-
 async function renderProfilePage(slug) {
   const usernameEl = document.getElementById("profilePageUsername");
   const urlTextEl = document.getElementById("profilePageUrlText");
@@ -711,24 +716,20 @@ async function renderProfilePage(slug) {
 
   const isOwnProfile = Boolean(currentUser && currentUser.id === targetProfile.id);
   activeProfileContext.isOwnProfile = isOwnProfile;
-  
+
   const followBtn = document.getElementById("profileFollowBtn");
   const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
   const bannerEditTrigger = document.getElementById("bannerEditTrigger");
-  bannerPosState = parseBannerPosition(targetProfile.banner_position);
-  applyBannerPositionStyle(bannerEl, bannerPosState);
-  setBannerAdjustMode(false, bannerEl);
+  const bannerHoverScrim = document.getElementById("bannerHoverScrim");
   const canEditBanner = Boolean(isOwnProfile && safeBanner);
-  bannerEl?.classList.toggle("can-edit-banner", canEditBanner);
-  document.getElementById("bannerHoverScrim")?.classList.toggle("hidden", !canEditBanner);
-  
+
   bannerPosState = parseBannerPosition(targetProfile.banner_position);
   applyBannerPositionStyle(bannerEl, bannerPosState);
   setBannerAdjustMode(false, bannerEl);
 
-  if (bannerEditTrigger) {
-    bannerEditTrigger.classList.toggle("hidden", !canEditBanner);
-  }
+  bannerEl?.classList.toggle("can-edit-banner", canEditBanner);
+  bannerHoverScrim?.classList.toggle("hidden", !canEditBanner);
+  bannerEditTrigger?.classList.toggle("hidden", !canEditBanner);
 
   if (!currentUser || isOwnProfile) {
     followBtn?.classList.add("hidden");
@@ -1466,6 +1467,7 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       username: nextUsername,
       avatar_url: rowPayload.avatar_url ?? null,
       banner_url: rowPayload.banner_url ?? null,
+      banner_position: userProfileData?.banner_position || "50% 50%",
       bio: newBio,
       comments_friends_only: Boolean(userProfileData?.comments_friends_only)
     };
@@ -1474,7 +1476,7 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
       const { data: savedRow, error } = await sbClient
         .from("profiles")
         .upsert(rowPayload, { onConflict: "id" })
-        .select("username, avatar_url, banner_url, bio, comments_friends_only")
+        .select("username, avatar_url, banner_url, banner_position, bio, comments_friends_only")
         .single();
 
       if (error) {
@@ -1486,6 +1488,7 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
         username: savedRow?.username ?? updatedProfile.username,
         avatar_url: savedRow?.avatar_url ?? updatedProfile.avatar_url,
         banner_url: savedRow?.banner_url ?? updatedProfile.banner_url,
+        banner_position: savedRow?.banner_position ?? updatedProfile.banner_position,
         bio: savedRow?.bio ?? updatedProfile.bio,
         comments_friends_only: Boolean(savedRow?.comments_friends_only ?? updatedProfile.comments_friends_only)
       };
@@ -1902,6 +1905,7 @@ document.getElementById("submitSignUp")?.addEventListener("click", async () => {
       username,
       avatar_url: null,
       banner_url: null,
+      banner_position: "50% 50%",
       bio: "",
       comments_friends_only: false,
       updated_at: new Date().toISOString()
