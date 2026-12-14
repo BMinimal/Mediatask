@@ -711,21 +711,6 @@ document.getElementById("backFromProfileBtn")?.addEventListener("click", () => {
   navigateToHome(true);
 });
 
-document.getElementById("copyProfileUrlBtn")?.addEventListener("click", async () => {
-  const urlText = document.getElementById("profilePageUrlText")?.textContent || window.location.href;
-  try {
-    await navigator.clipboard.writeText(urlText);
-    const btn = document.getElementById("copyProfileUrlBtn");
-    if (btn) {
-      const prev = btn.textContent;
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = prev; }, 1500);
-    }
-  } catch (_e) {
-    alert(urlText);
-  }
-});
-
 document.getElementById("editOwnProfileBtn")?.addEventListener("click", () => {
   openProfileEditModal();
 });
