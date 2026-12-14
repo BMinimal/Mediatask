@@ -673,6 +673,14 @@ async function renderProfilePage(slug) {
   const isOwnProfile = Boolean(currentUser && currentUser.id === targetProfile.id);
   const followBtn = document.getElementById("profileFollowBtn");
   const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
+  const bannerEditTrigger = document.getElementById("bannerEditTrigger");
+  bannerPosState = parseBannerPosition(targetProfile.banner_position);
+  applyBannerPositionStyle(bannerEl, bannerPosState);
+  setBannerAdjustMode(false, bannerEl);
+
+  if (bannerEditTrigger) {
+    bannerEditTrigger.classList.toggle("hidden", !(isOwnProfile && safeBanner));
+  }
 
   if (!currentUser || isOwnProfile) {
     followBtn?.classList.add("hidden");
@@ -792,6 +800,84 @@ async function renderProfilePage(slug) {
 
   await loadProfileComments(targetProfile, isOwnProfile, isAcceptedFriend);
 }
+
+document.getElementById("bannerEditTrigger")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const bannerEl = document.getElementById("profileBanner");
+  if (!activeProfileContext.isOwnProfile || !bannerEl) return;
+  setBannerAdjustMode(true, bannerEl);
+});
+
+const bannerAdjustBox = document.getElementById("bannerAdjustBox");
+bannerAdjustBox?.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  const bannerEl = document.getElementById("profileBanner");
+  if (!bannerEl) return;
+  const rect = bannerEl.getBoundingClientRect();
+  bannerDragStart = {
+    clientX: e.clientX,
+    clientY: e.clientY,
+    startX: bannerDraftPos.x,
+    startY: bannerDraftPos.y,
+    width: Math.max(rect.width, 1),
+    height: Math.max(rect.height, 1)
+  };
+  bannerAdjustBox.classList.add("is-dragging");
+  bannerAdjustBox.setPointerCapture(e.pointerId);
+});
+
+bannerAdjustBox?.addEventListener("pointermove", (e) => {
+  if (!bannerDragStart) return;
+  const bannerEl = document.getElementById("profileBanner");
+  const dxPct = ((e.clientX - bannerDragStart.clientX) / bannerDragStart.width) * 100;
+  const dyPct = ((e.clientY - bannerDragStart.clientY) / bannerDragStart.height) * 100;
+
+  bannerDraftPos = {
+    x: Math.min(100, Math.max(0, bannerDragStart.startX - dxPct)),
+    y: Math.min(100, Math.max(0, bannerDragStart.startY - dyPct))
+  };
+  applyBannerPositionStyle(bannerEl, bannerDraftPos);
+});
+
+function finishBannerDrag() {
+  if (!bannerDragStart) return;
+  bannerDragStart = null;
+  bannerAdjustBox?.classList.remove("is-dragging");
+}
+
+bannerAdjustBox?.addEventListener("pointerup", finishBannerDrag);
+bannerAdjustBox?.addEventListener("pointercancel", finishBannerDrag);
+
+document.getElementById("cancelBannerAdjustBtn")?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setBannerAdjustMode(false, document.getElementById("profileBanner"));
+});
+
+document.getElementById("saveBannerAdjustBtn")?.addEventListener("click", async (e) => {
+  e.stopPropagation();
+  const bannerEl = document.getElementById("profileBanner");
+  const posString = `${Math.round(bannerDraftPos.x)}% ${Math.round(bannerDraftPos.y)}%`;
+  bannerPosState = { ...bannerDraftPos };
+
+  if (userProfileData) {
+    userProfileData.banner_position = posString;
+  }
+  if (activeProfileContext.profile) {
+    activeProfileContext.profile.banner_position = posString;
+  }
+
+  if (sbClient && currentUser) {
+    const { error } = await sbClient
+      .from("profiles")
+      .update({ banner_position: posString, updated_at: new Date().toISOString() })
+      .eq("id", currentUser.id);
+    if (error) {
+      console.warn("Add text column 'banner_position' to profiles to persist across reloads:", error.message);
+    }
+  }
+
+  setBannerAdjustMode(false, bannerEl);
+});
 
 async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
   activeProfileContext = {
@@ -1374,6 +1460,45 @@ document.getElementById("saveProfileBtn")?.addEventListener("click", async () =>
     }
   }
 });
+
+let bannerPosState = { x: 50, y: 50 };
+let bannerDraftPos = { x: 50, y: 50 };
+let bannerDragStart = null;
+
+function parseBannerPosition(rawPos) {
+  const parts = String(rawPos || "50% 50%")
+    .trim()
+    .split(/\s+/);
+  const x = Math.min(100, Math.max(0, parseFloat(parts[0]) || 50));
+  const y = Math.min(100, Math.max(0, parseFloat(parts[1]) || 50));
+  return { x, y };
+}
+
+function applyBannerPositionStyle(bannerEl, pos) {
+  if (!bannerEl) return;
+  const rx = Math.round(pos.x);
+  const ry = Math.round(pos.y);
+  bannerEl.style.backgroundPosition = `${rx}% ${ry}%`;
+  const coordsEl = document.getElementById("bannerAdjustCoords");
+  if (coordsEl) coordsEl.textContent = `${rx}% ${ry}%`;
+}
+
+function setBannerAdjustMode(active, bannerEl) {
+  const adjustBox = document.getElementById("bannerAdjustBox");
+  if (!bannerEl || !adjustBox) return;
+
+  bannerEl.classList.toggle("is-adjusting", active);
+  adjustBox.classList.toggle("hidden", !active);
+
+  if (active) {
+    bannerDraftPos = { ...bannerPosState };
+    applyBannerPositionStyle(bannerEl, bannerDraftPos);
+  } else {
+    bannerDragStart = null;
+    adjustBox.classList.remove("is-dragging");
+    applyBannerPositionStyle(bannerEl, bannerPosState);
+  }
+}
 
 document.getElementById("closeProfileModalBtn")?.addEventListener("click", () => {
   profileModal?.classList.add("hidden");
