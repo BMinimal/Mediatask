@@ -710,15 +710,24 @@ async function renderProfilePage(slug) {
   }
 
   const isOwnProfile = Boolean(currentUser && currentUser.id === targetProfile.id);
+  activeProfileContext.isOwnProfile = isOwnProfile;
+  
   const followBtn = document.getElementById("profileFollowBtn");
   const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
   const bannerEditTrigger = document.getElementById("bannerEditTrigger");
   bannerPosState = parseBannerPosition(targetProfile.banner_position);
   applyBannerPositionStyle(bannerEl, bannerPosState);
   setBannerAdjustMode(false, bannerEl);
+  const canEditBanner = Boolean(isOwnProfile && safeBanner);
+  bannerEl?.classList.toggle("can-edit-banner", canEditBanner);
+  document.getElementById("bannerHoverScrim")?.classList.toggle("hidden", !canEditBanner);
+  
+  bannerPosState = parseBannerPosition(targetProfile.banner_position);
+  applyBannerPositionStyle(bannerEl, bannerPosState);
+  setBannerAdjustMode(false, bannerEl);
 
   if (bannerEditTrigger) {
-    bannerEditTrigger.classList.toggle("hidden", !(isOwnProfile && safeBanner));
+    bannerEditTrigger.classList.toggle("hidden", !canEditBanner);
   }
 
   if (!currentUser || isOwnProfile) {
