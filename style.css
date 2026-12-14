@@ -776,9 +776,8 @@ main.container,
 
 #profileView .profile-page-actions {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.6rem;
-  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .profile-banner {
