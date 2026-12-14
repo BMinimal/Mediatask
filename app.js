@@ -708,18 +708,48 @@ async function renderProfilePage(slug) {
 }
 
 async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
+  activeProfileContext = {
+    profile,
+    isOwnProfile: Boolean(isOwnProfile),
+    isAcceptedFriend: Boolean(isAcceptedFriend)
+  };
+
   const listEl = document.getElementById("profileCommentsList");
   const formEl = document.getElementById("profileCommentForm");
   const lockMsgEl = document.getElementById("profileCommentLockMsg");
   const privacyWrap = document.getElementById("profileCommentsPrivacyWrap");
   const privacyToggle = document.getElementById("profileCommentsFriendsOnlyToggle");
+  const composerAvatarEl = document.getElementById("profileCommentComposerAvatar");
+  const composerFallbackEl = document.getElementById("profileCommentComposerAvatarFallback");
+
+  if (!listEl) return;
 
   const viewer = currentUser;
-  const friendsOnly = Boolean(profile.comments_friends_only);
+  const friendsOnly = Boolean(profile?.comments_friends_only);
 
   if (privacyWrap && privacyToggle) {
     privacyWrap.classList.toggle("hidden", !isOwnProfile);
     privacyToggle.checked = friendsOnly;
+  }
+
+  if (viewer) {
+    const viewerName =
+      userProfileData?.username ||
+      (viewer.email ? viewer.email.split("@")[0] : "User");
+    const safeViewerAvatar = sanitizeAssetUrl(userProfileData?.avatar_url);
+
+    if (safeViewerAvatar && composerAvatarEl) {
+      composerAvatarEl.src = safeViewerAvatar;
+      composerAvatarEl.alt = `${viewerName}'s avatar`;
+      composerAvatarEl.classList.remove("hidden");
+      composerFallbackEl?.classList.add("hidden");
+    } else {
+      composerAvatarEl?.classList.add("hidden");
+      if (composerFallbackEl) {
+        composerFallbackEl.textContent = (viewerName[0] || "?").toUpperCase();
+        composerFallbackEl.classList.remove("hidden");
+      }
+    }
   }
 
   const canComment = Boolean(
@@ -739,7 +769,12 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
     }
   }
 
-  const { data: comments, error } = await supabaseClient
+  if (!sbClient || !profile?.id) {
+    listEl.innerHTML = `<p class="friends-empty">No comments yet.</p>`;
+    return;
+  }
+
+  const { data: comments, error } = await sbClient
     .from("profile_comments")
     .select(`
       id,
@@ -747,7 +782,7 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
       author_id,
       body,
       created_at,
-      author:profiles!profile_comments_author_id_fkey (
+      author:profiles!author_id (
         id,
         username,
         avatar_url
@@ -757,6 +792,7 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
     .order("created_at", { ascending: false });
 
   if (error) {
+    console.error("Failed to load profile comments:", error.message);
     listEl.innerHTML = `<p class="friends-empty">Could not load comments.</p>`;
     return;
   }
@@ -769,6 +805,7 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
   listEl.innerHTML = "";
   comments.forEach((c) => {
     const authorName = c.author?.username || "User";
+    const authorSlug = c.author?.username || c.author_id;
     const canDelete = Boolean(
       viewer && (viewer.id === c.author_id || viewer.id === c.profile_id)
     );
@@ -776,16 +813,17 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
     const item = document.createElement("div");
     item.className = "profile-comment-item";
 
-    const avatar = c.author?.avatar_url
+    const safeAvatar = sanitizeAssetUrl(c.author?.avatar_url);
+    const avatar = safeAvatar
       ? Object.assign(document.createElement("img"), {
-        src: c.author.avatar_url,
-        alt: authorName,
-        className: "profile-comment-avatar",
-      })
+          src: safeAvatar,
+          alt: authorName,
+          className: "profile-comment-avatar",
+        })
       : Object.assign(document.createElement("div"), {
-        textContent: authorName.charAt(0).toUpperCase(),
-        className: "profile-comment-avatar",
-      });
+          textContent: authorName.charAt(0).toUpperCase(),
+          className: "profile-comment-avatar",
+        });
 
     const main = document.createElement("div");
     main.className = "profile-comment-main";
@@ -798,7 +836,7 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
     authorBtn.type = "button";
     authorBtn.className = "profile-comment-author";
     authorBtn.textContent = authorName;
-    authorBtn.addEventListener("click", () => openPublicProfile(c.author_id));
+    authorBtn.addEventListener("click", () => navigateToProfile(authorSlug, true));
 
     const timeSpan = document.createElement("span");
     timeSpan.className = "profile-comment-time";
@@ -813,11 +851,13 @@ async function loadProfileComments(profile, isOwnProfile, isAcceptedFriend) {
       delBtn.className = "profile-comment-delete";
       delBtn.textContent = "Delete";
       delBtn.addEventListener("click", async () => {
-        const { error: delErr } = await supabaseClient
+        const { error: delErr } = await sbClient
           .from("profile_comments")
           .delete()
           .eq("id", c.id);
-        if (!delErr) loadProfileComments(profile, isOwnProfile, isAcceptedFriend);
+        if (!delErr) {
+          await loadProfileComments(profile, isOwnProfile, isAcceptedFriend);
+        }
       });
       meta.appendChild(delBtn);
     }
@@ -846,6 +886,13 @@ async function updateCommentsFriendsOnly(enabled) {
     if (settingsToggle) settingsToggle.checked = Boolean(enabled);
   }
 }
+
+document.getElementById("profileCommentInput")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById("profileCommentForm")?.requestSubmit();
+  }
+});
 
 document.getElementById("backFromProfileBtn")?.addEventListener("click", () => {
   navigateToHome(true);
