@@ -47,6 +47,14 @@ function getBasePath() {
   if (pathname === "/Mediatask" || pathname.startsWith("/Mediatask/")) {
     return "/Mediatask";
   }
+  const scriptEl = document.querySelector('script[src*="app.js"]');
+  if (scriptEl) {
+    try {
+      const scriptUrl = new URL(scriptEl.src, window.location.origin);
+      const dir = scriptUrl.pathname.replace(/\/[^/]*$/, "");
+      if (dir && dir !== "/") return dir;
+    } catch (_e) {}
+  }
   return "";
 }
 
