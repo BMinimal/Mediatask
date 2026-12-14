@@ -685,9 +685,67 @@ async function renderProfilePage(slug) {
       followBtn.classList.toggle("btn", !isFollowingTarget);
       followBtn.classList.remove("hidden");
     }
-    if (removeFriendBtn) {
-      removeFriendBtn.classList.toggle("hidden", !isAcceptedFriend);
+  }
+
+  if (isOwnProfile && editBtn) {
+    editBtn.classList.remove("hidden");
+  }
+
+  let ratingsRows = [];
+  let friendsCount = 0;
+  let followingCount = 0;
+  let followersCount = 0;
+  let isAcceptedFriend = false;
+
+  if (sbClient) {
+    const queries = [
+      sbClient
+        .from("user_ratings")
+        .select("media_key, score, updated_at")
+        .eq("user_id", targetProfile.id)
+        .order("updated_at", { ascending: false }),
+      sbClient
+        .from("friendships")
+        .select("id")
+        .eq("status", "accepted")
+        .or(`requester_id.eq.${targetProfile.id},addressee_id.eq.${targetProfile.id}`),
+      sbClient
+        .from("user_follows")
+        .select("following_id")
+        .eq("follower_id", targetProfile.id),
+      sbClient
+        .from("user_follows")
+        .select("follower_id")
+        .eq("following_id", targetProfile.id)
+    ];
+
+    if (currentUser && !isOwnProfile) {
+      queries.push(
+        sbClient
+          .from("friendships")
+          .select("id")
+          .eq("status", "accepted")
+          .or(
+            `and(requester_id.eq.${currentUser.id},addressee_id.eq.${targetProfile.id}),and(requester_id.eq.${targetProfile.id},addressee_id.eq.${currentUser.id})`
+          )
+          .maybeSingle()
+      );
     }
+
+    const [ratingsRes, friendsRes, followingRes, followersRes, friendCheckRes] = await Promise.all(queries);
+
+    ratingsRows = ratingsRes.data || [];
+    friendsCount = (friendsRes.data || []).length;
+    followingCount = (followingRes.data || []).length;
+    followersCount = (followersRes.data || []).length;
+    isAcceptedFriend = Boolean(friendCheckRes?.data);
+  } else if (isOwnProfile) {
+    const localMap = getUserRatings();
+    ratingsRows = Object.entries(localMap).map(([media_key, score]) => ({ media_key, score }));
+  }
+
+  if (removeFriendBtn) {
+    removeFriendBtn.classList.toggle("hidden", !currentUser || isOwnProfile || !isAcceptedFriend);
   }
   
   if (isOwnProfile && editBtn) {
