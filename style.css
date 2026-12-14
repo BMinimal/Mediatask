@@ -1069,10 +1069,31 @@ body.compact-overviews .ep-row-overview {
   gap: 0.5rem;
 }
 
-.profile-identity-row {
+.profile-identity-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.profile-top-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.profile-top-identity h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.profile-details-split {
   display: flex;
   align-items: flex-start;
-  gap: 1.25rem;
+  gap: 1.5rem;
   min-width: 0;
 }
 
@@ -1118,6 +1139,7 @@ body.compact-overviews .ep-row-overview {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
+  flex: 0 1 230px;
 }
 
 .profile-stat {
@@ -1141,7 +1163,9 @@ body.compact-overviews .ep-row-overview {
 }
 
 .profile-bio {
-  margin: 0.85rem 0 0;
+  margin: 0;
+  flex: 1 1 260px;
+  min-width: 0;
   max-width: 62ch;
   font-size: 0.94rem;
   line-height: 1.5;
@@ -1617,7 +1641,12 @@ body.compact-overviews .ep-row-overview {
     max-width: none;
   }
 
-  .profile-identity-row {
+  .profile-top-identity {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .profile-details-split {
     flex-direction: column;
     align-items: center;
     text-align: center;
@@ -1629,6 +1658,7 @@ body.compact-overviews .ep-row-overview {
 
   .profile-stats-row {
     justify-content: center;
+    flex: none;
   }
 
   #profileView #backFromProfileBtn {
@@ -1668,3 +1698,4 @@ body.compact-overviews .ep-row-overview {
     flex-wrap: wrap;
   }
 }
+```[cite: 7]
