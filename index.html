@@ -175,6 +175,16 @@
 
           <button
             type="button"
+            id="bannerResizeTrigger"
+            class="banner-resize-btn hidden"
+            aria-label="Resize profile banner"
+            title="Resize banner"
+          >
+            <img src="assets/resize.png" alt="Resize banner" class="banner-edit-icon-img" />
+          </button>
+
+          <button
+            type="button"
             id="bannerEditTrigger"
             class="banner-hover-btn hidden"
             aria-label="Adjust profile banner"
@@ -182,6 +192,24 @@
           >
             <img src="assets/edit.png" alt="Edit banner" class="banner-edit-icon-img" />
           </button>
+
+          <div id="bannerResizePopover" class="banner-resize-popover hidden" role="dialog" aria-label="Resize banner">
+            <div class="banner-resize-fields">
+              <label class="banner-resize-field">
+                <span>Width (px)</span>
+                <input type="number" id="bannerWidthInput" min="200" max="1400" step="1" placeholder="Auto" />
+              </label>
+              <label class="banner-resize-field">
+                <span>Height (px)</span>
+                <input type="number" id="bannerHeightInput" min="80" max="700" step="1" placeholder="e.g. 220" />
+              </label>
+            </div>
+            <div class="banner-resize-actions">
+              <button type="button" id="resetBannerSizeBtn" class="btn-secondary banner-adjust-btn">Reset</button>
+              <button type="button" id="cancelBannerResizeBtn" class="btn-secondary banner-adjust-btn">Cancel</button>
+              <button type="button" id="applyBannerResizeBtn" class="btn banner-adjust-btn">Apply</button>
+            </div>
+          </div>
 
           <div id="bannerAdjustBox" class="banner-adjust-box hidden">
             <div class="banner-adjust-grid" aria-hidden="true"></div>
