@@ -451,6 +451,8 @@ export async function renderProfilePage(slug) {
   const followBtn = document.getElementById("profileFollowBtn");
   const removeFriendBtn = document.getElementById("profileRemoveFriendBtn");
   const bannerEditTrigger = document.getElementById("bannerEditTrigger");
+  const bannerResizeTrigger = document.getElementById("bannerResizeTrigger");
+  const bannerResizePopover = document.getElementById("bannerResizePopover");
   const bannerHoverScrim = document.getElementById("bannerHoverScrim");
   const canEditBanner = Boolean(isOwnProfile && safeBanner);
 
@@ -458,9 +460,13 @@ export async function renderProfilePage(slug) {
   applyBannerPositionStyle(bannerEl, bannerPosState);
   setBannerAdjustMode(false, bannerEl);
 
+  bannerResizePopover?.classList.add("hidden");
+  bannerEl?.classList.remove("is-resizing");
   bannerEl?.classList.toggle("can-edit-banner", canEditBanner);
   bannerHoverScrim?.classList.toggle("hidden", !canEditBanner);
   bannerEditTrigger?.classList.toggle("hidden", !canEditBanner);
+  bannerResizeTrigger?.classList.toggle("hidden", !canEditBanner);
+  applyBannerDimensions(bannerEl, loadBannerSizes()[targetProfile.id] || null);
 
   if (!currentUser || isOwnProfile) {
     followBtn?.classList.add("hidden");
