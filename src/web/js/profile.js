@@ -14,27 +14,6 @@ let bannerPosState = { x: 50, y: 50 };
 let bannerDraftPos = { x: 50, y: 50 };
 let bannerDragStart = null;
 
-const BANNER_SIZE_STORAGE_KEY = "mediatask_banner_sizes_v1";
-
-function loadBannerSizes() {
-  try {
-    return JSON.parse(localStorage.getItem(BANNER_SIZE_STORAGE_KEY) || "{}");
-  } catch (_e) {
-    return {};
-  }
-}
-
-function saveBannerSize(userId, size) {
-  if (!userId) return;
-  const all = loadBannerSizes();
-  if (size) {
-    all[userId] = size;
-  } else {
-    delete all[userId];
-  }
-  localStorage.setItem(BANNER_SIZE_STORAGE_KEY, JSON.stringify(all));
-}
-
 function applyBannerDimensions(bannerEl, size) {
   if (!bannerEl) return;
   const cardWidth = bannerEl.parentElement?.clientWidth || 760;
@@ -74,6 +53,7 @@ async function persistBannerSize(userId, size) {
   const payload = {
     banner_width: size?.width ?? null,
     banner_height: size?.height ?? null,
+    updated_at: new Date().toISOString()
   };
 
   const { error } = await sb
@@ -522,7 +502,7 @@ export async function renderProfilePage(slug) {
   bannerHoverScrim?.classList.toggle("hidden", !canEditBanner);
   bannerEditTrigger?.classList.toggle("hidden", !canEditBanner);
   bannerResizeTrigger?.classList.toggle("hidden", !canEditBanner);
-  applyBannerDimensions(bannerEl, loadBannerSizes()[targetProfile.id] || null);
+  applyBannerDimensions(bannerEl, getProfileBannerSize(targetProfile));
 
   if (!currentUser || isOwnProfile) {
     followBtn?.classList.add("hidden");
