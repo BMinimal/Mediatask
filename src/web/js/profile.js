@@ -319,16 +319,20 @@ export async function resolveProfileBySlug(slug) {
       if (
         !("banner_url" in found) ||
         !("banner_position" in found) ||
+        !("banner_width" in found) ||
+        !("banner_height" in found) ||
         !("bio" in found) ||
         !("comments_friends_only" in found)
       ) {
         const { data: fullRow } = await sbClient
           .from("profiles")
-          .select("banner_url, banner_position, bio, comments_friends_only")
+          .select("banner_url, banner_position, banner_width, banner_height, bio, comments_friends_only")
           .eq("id", found.id)
           .maybeSingle();
         found.banner_url = fullRow?.banner_url ?? found.banner_url ?? null;
         found.banner_position = fullRow?.banner_position ?? found.banner_position ?? "50% 50%";
+        found.banner_width = fullRow?.banner_width ?? found.banner_width ?? null;
+        found.banner_height = fullRow?.banner_height ?? found.banner_height ?? null;
         found.bio = fullRow?.bio ?? found.bio ?? "";
         found.comments_friends_only = Boolean(
           fullRow?.comments_friends_only ?? found.comments_friends_only
@@ -354,6 +358,8 @@ export async function resolveProfileBySlug(slug) {
         avatar_url: userProfileData?.avatar_url || null,
         banner_url: userProfileData?.banner_url || null,
         banner_position: userProfileData?.banner_position || "50% 50%",
+        banner_width: userProfileData?.banner_width ?? null,
+        banner_height: userProfileData?.banner_height ?? null,
         bio: userProfileData?.bio || "",
         comments_friends_only: Boolean(userProfileData?.comments_friends_only)
       };
