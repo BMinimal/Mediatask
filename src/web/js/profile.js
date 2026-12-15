@@ -14,6 +14,107 @@ let bannerPosState = { x: 50, y: 50 };
 let bannerDraftPos = { x: 50, y: 50 };
 let bannerDragStart = null;
 
+const BANNER_SIZE_STORAGE_KEY = "mediatask_banner_sizes_v1";
+
+function loadBannerSizes() {
+  try {
+    return JSON.parse(localStorage.getItem(BANNER_SIZE_STORAGE_KEY) || "{}");
+  } catch (_e) {
+    return {};
+  }
+}
+
+function saveBannerSize(userId, size) {
+  if (!userId) return;
+  const all = loadBannerSizes();
+  if (size) {
+    all[userId] = size;
+  } else {
+    delete all[userId];
+  }
+  localStorage.setItem(BANNER_SIZE_STORAGE_KEY, JSON.stringify(all));
+}
+
+function applyBannerDimensions(bannerEl, size) {
+  if (!bannerEl) return;
+  const cardWidth = bannerEl.parentElement?.clientWidth || 760;
+
+  if (size && Number.isFinite(size.width) && size.width > 0) {
+    const clampedW = Math.min(Math.max(size.width, 200), cardWidth);
+    bannerEl.style.width = `${clampedW}px`;
+    bannerEl.style.maxWidth = "100%";
+  } else {
+    bannerEl.style.width = "";
+    bannerEl.style.maxWidth = "";
+  }
+
+  if (size && Number.isFinite(size.height) && size.height > 0) {
+    const clampedH = Math.min(Math.max(size.height, 80), 700);
+    bannerEl.style.height = `${clampedH}px`;
+  } else {
+    bannerEl.style.height = "";
+  }
+}
+
+function initBannerResize(getActiveProfileUserId, isOwnProfile) {
+  const bannerEl = document.getElementById("profileBanner");
+  const triggerBtn = document.getElementById("bannerResizeTrigger");
+  const popoverEl = document.getElementById("bannerResizePopover");
+  const widthInput = document.getElementById("bannerWidthInput");
+  const heightInput = document.getElementById("bannerHeightInput");
+  const applyBtn = document.getElementById("applyBannerResizeBtn");
+  const cancelBtn = document.getElementById("cancelBannerResizeBtn");
+  const resetBtn = document.getElementById("resetBannerSizeBtn");
+
+  if (!bannerEl || !triggerBtn || !popoverEl || !widthInput || !heightInput) return;
+
+  function closePopover() {
+    popoverEl.classList.add("hidden");
+    bannerEl.classList.remove("is-resizing");
+  }
+
+  triggerBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!isOwnProfile()) return;
+    const isOpen = !popoverEl.classList.contains("hidden");
+    if (isOpen) {
+      closePopover();
+      return;
+    }
+    const rect = bannerEl.getBoundingClientRect();
+    widthInput.value = String(Math.round(rect.width));
+    heightInput.value = String(Math.round(rect.height));
+    popoverEl.classList.remove("hidden");
+    bannerEl.classList.add("is-resizing");
+    widthInput.focus();
+  });
+
+  applyBtn?.addEventListener("click", () => {
+    const userId = getActiveProfileUserId();
+    const parsedW = parseInt(widthInput.value, 10);
+    const parsedH = parseInt(heightInput.value, 10);
+    const nextSize = {
+      width: Number.isFinite(parsedW) && parsedW > 0 ? parsedW : null,
+      height: Number.isFinite(parsedH) && parsedH > 0 ? parsedH : null,
+    };
+    applyBannerDimensions(bannerEl, nextSize);
+    saveBannerSize(userId, nextSize);
+    closePopover();
+  });
+
+  resetBtn?.addEventListener("click", () => {
+    const userId = getActiveProfileUserId();
+    applyBannerDimensions(bannerEl, null);
+    saveBannerSize(userId, null);
+    const rect = bannerEl.getBoundingClientRect();
+    widthInput.value = String(Math.round(rect.width));
+    heightInput.value = String(Math.round(rect.height));
+    closePopover();
+  });
+
+  cancelBtn?.addEventListener("click", closePopover);
+}
+
 let activeProfileContext = {
   profile: null,
   isOwnProfile: false,
