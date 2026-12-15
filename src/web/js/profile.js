@@ -531,48 +531,48 @@ export async function renderProfilePage(slug) {
         .from("user_ratings")
         .select("media_key, score, updated_at")
         .eq("user_id", targetProfile.id)
-        .order("updated_at", { ascending: false }),
-      sbClient
-        .from("friendships")
-        .select("id")
-        .eq("status", "accepted")
-        .or(`requester_id.eq.${targetProfile.id},addressee_id.eq.${targetProfile.id}`),
-      sbClient
-        .from("user_follows")
-        .select("following_id")
-        .eq("follower_id", targetProfile.id),
-      sbClient
-        .from("user_follows")
-        .select("follower_id")
-        .eq("following_id", targetProfile.id)
+        .order("updated_at", { ascending: false })
     ];
 
-    if (currentUser && !isOwnProfile) {
+    if (currentUser) {
       queries.push(
         sbClient
           .from("friendships")
           .select("id")
           .eq("status", "accepted")
-          .or(
-            `and(requester_id.eq.${currentUser.id},addressee_id.eq.${targetProfile.id}),and(requester_id.eq.${targetProfile.id},addressee_id.eq.${currentUser.id})`
-          )
-          .maybeSingle()
+          .or(`requester_id.eq.${targetProfile.id},addressee_id.eq.${targetProfile.id}`),
+        sbClient
+          .from("user_follows")
+          .select("following_id")
+          .eq("follower_id", targetProfile.id),
+        sbClient
+          .from("user_follows")
+          .select("follower_id")
+          .eq("following_id", targetProfile.id)
       );
+
+      if (!isOwnProfile) {
+        queries.push(
+          sbClient
+            .from("friendships")
+            .select("id")
+            .eq("status", "accepted")
+            .or(
+              `and(requester_id.eq.${currentUser.id},addressee_id.eq.${targetProfile.id}),and(requester_id.eq.${targetProfile.id},addressee_id.eq.${currentUser.id})`
+            )
+            .maybeSingle()
+        );
+      }
     }
 
     const [ratingsRes, friendsRes, followingRes, followersRes, friendCheckRes] =
       await Promise.all(queries);
 
     ratingsRows = ratingsRes.data || [];
-    friendsCount = (friendsRes.data || []).length;
-    followingCount = (followingRes.data || []).length;
-    followersCount = (followersRes.data || []).length;
+    friendsCount = (friendsRes?.data || []).length;
+    followingCount = (followingRes?.data || []).length;
+    followersCount = (followersRes?.data || []).length;
     isAcceptedFriend = Boolean(friendCheckRes?.data);
-  } else if (isOwnProfile) {
-    ratingsRows = Object.entries(deps.getUserRatings()).map(([media_key, score]) => ({
-      media_key,
-      score
-    }));
   }
 
   activeProfileContext.isAcceptedFriend = isAcceptedFriend;
