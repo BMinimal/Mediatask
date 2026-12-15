@@ -56,6 +56,44 @@ function applyBannerDimensions(bannerEl, size) {
   }
 }
 
+function getProfileBannerSize(profile) {
+  if (!profile) return null;
+  const width = Number.isFinite(Number(profile.banner_width)) && Number(profile.banner_width) > 0
+    ? Number(profile.banner_width)
+    : null;
+  const height = Number.isFinite(Number(profile.banner_height)) && Number(profile.banner_height) > 0
+    ? Number(profile.banner_height)
+    : null;
+  return width || height ? { width, height } : null;
+}
+
+async function persistBannerSize(userId, size) {
+  const sb = deps.getSbClient?.();
+  if (!sb || !userId) return { error: null };
+
+  const payload = {
+    banner_width: size?.width ?? null,
+    banner_height: size?.height ?? null,
+  };
+
+  const { error } = await sb
+    .from("profiles")
+    .update(payload)
+    .eq("id", userId);
+
+  if (!error) {
+    if (activeProfileContext.profile?.id === userId) {
+      activeProfileContext.profile = { ...activeProfileContext.profile, ...payload };
+    }
+    const currentProfileData = deps.getUserProfileData?.();
+    if (currentProfileData?.id === userId) {
+      deps.setUserProfileData?.({ ...currentProfileData, ...payload });
+    }
+  }
+
+  return { error };
+}
+
 function initBannerResize(getActiveProfileUserId, isOwnProfile) {
   const bannerEl = document.getElementById("profileBanner");
   const triggerBtn = document.getElementById("bannerResizeTrigger");
