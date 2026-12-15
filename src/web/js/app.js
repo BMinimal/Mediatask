@@ -15,7 +15,7 @@ import {
   renderProfilePage,
   sanitizeAssetUrl,
   uploadProfileAsset
-} from "./profile.js?v=3";
+} from "./profile.js?v=4";
 
 import {
   getSocialState,
