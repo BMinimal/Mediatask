@@ -989,6 +989,95 @@ body.compact-overviews .ep-row-overview {
   pointer-events: none;
 }
 
+.banner-resize-btn {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(20, 25, 35, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  opacity: 0;
+  pointer-events: auto;
+  transition: opacity 0.18s ease, transform 0.14s ease, background 0.14s ease;
+}
+
+.profile-banner.can-edit-banner:hover .banner-resize-btn:not(.hidden),
+.profile-banner.is-resizing .banner-resize-btn:not(.hidden),
+.banner-resize-btn:not(.hidden):focus-visible {
+  opacity: 1;
+}
+
+.banner-resize-btn:hover {
+  background: rgba(30, 38, 52, 0.96);
+  transform: scale(1.05);
+}
+
+.profile-banner.is-resizing .banner-hover-scrim,
+.profile-banner.is-resizing .banner-hover-btn,
+.profile-banner.is-resizing .banner-adjust-box {
+  display: none;
+}
+
+.banner-resize-popover {
+  position: absolute;
+  top: 3.35rem;
+  left: 0.75rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(270px, calc(100% - 1.5rem));
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(12, 15, 22, 0.95);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+}
+
+.banner-resize-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.banner-resize-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.banner-resize-field input {
+  width: 100%;
+  padding: 0.38rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.banner-resize-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.banner-resize-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .banner-adjust-box {
   position: absolute;
   inset: 0;
