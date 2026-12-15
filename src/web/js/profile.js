@@ -8,7 +8,7 @@ export const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
 export const MAX_BIO_LENGTH = 240;
 
 const PROFILE_SELECT_FIELDS =
-  "id, username, avatar_url, banner_url, banner_position, bio, comments_friends_only";
+  "id, username, avatar_url, banner_url, banner_position, banner_width, banner_height, bio, comments_friends_only";
 
 let bannerPosState = { x: 50, y: 50 };
 let bannerDraftPos = { x: 50, y: 50 };
