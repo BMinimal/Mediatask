@@ -960,4 +960,8 @@ export function initProfileModule(options = {}) {
   deps = { ...deps, ...options };
   attachBannerListeners();
   attachProfileAndCommentListeners();
+  initBannerResize(
+    () => activeProfileContext.profile?.id || deps.getCurrentUser()?.id || null,
+    () => Boolean(activeProfileContext.isOwnProfile)
+  );
 }
