@@ -127,7 +127,8 @@ function initBannerResize(getActiveProfileUserId, isOwnProfile) {
     widthInput.focus();
   });
 
-  applyBtn?.addEventListener("click", () => {
+  applyBtn?.addEventListener("click", async () => {
+    if (!isOwnProfile()) return;
     const userId = getActiveProfileUserId();
     const parsedW = parseInt(widthInput.value, 10);
     const parsedH = parseInt(heightInput.value, 10);
@@ -136,18 +137,29 @@ function initBannerResize(getActiveProfileUserId, isOwnProfile) {
       height: Number.isFinite(parsedH) && parsedH > 0 ? parsedH : null,
     };
     applyBannerDimensions(bannerEl, nextSize);
-    saveBannerSize(userId, nextSize);
     closePopover();
+
+    const { error } = await persistBannerSize(userId, nextSize);
+    if (error) {
+      console.error("Failed to save banner size:", error);
+    }
   });
 
-  resetBtn?.addEventListener("click", () => {
+  resetBtn?.addEventListener("click", async () => {
+    if (!isOwnProfile()) return;
     const userId = getActiveProfileUserId();
     applyBannerDimensions(bannerEl, null);
-    saveBannerSize(userId, null);
+    closePopover();
+
+    const { error } = await persistBannerSize(userId, null);
+    if (error) {
+      console.error("Failed to reset banner size:", error);
+      return;
+    }
+
     const rect = bannerEl.getBoundingClientRect();
     widthInput.value = String(Math.round(rect.width));
     heightInput.value = String(Math.round(rect.height));
-    closePopover();
   });
 
   cancelBtn?.addEventListener("click", closePopover);
