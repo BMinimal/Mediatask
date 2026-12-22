@@ -13,9 +13,16 @@ import {
   MAX_BIO_LENGTH,
   initProfileModule,
   renderProfilePage,
+  resolveProfileBySlug,
   sanitizeAssetUrl,
+  updateCommentsFriendsOnly,
   uploadProfileAsset
 } from "./profile.js?v=4";
+
+import {
+  initSettingsModule,
+  renderSettingsPage
+} from "./settings.js?v=1";
 
 import {
   getSocialState,
@@ -26,6 +33,7 @@ import {
 } from "./social.js?v=1";
 
 const SETTINGS_STORAGE_KEY = "mediatask_settings";
+const REDIRECT_STORAGE_KEY = "mediatask_redirect";
 
 let sbClient = null;
 if (window.SUPABASE_CONFIG?.URL && window.SUPABASE_CONFIG?.ANON_KEY) {
@@ -42,6 +50,20 @@ let userProfileData = null;
 let viewMode = "tmdb";
 let activeProfileSlug = null;
 let isInitialAuthLoaded = false;
+
+function consumeRedirectUrlIfPresent() {
+  try {
+    const saved = sessionStorage.getItem(REDIRECT_STORAGE_KEY);
+    if (!saved) return;
+    sessionStorage.removeItem(REDIRECT_STORAGE_KEY);
+
+    const parsed = new URL(saved, window.location.origin);
+    if (parsed.origin === window.location.origin) {
+      const nextUrl = parsed.pathname + parsed.search + parsed.hash;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  } catch (_e) {}
+}
 
 function getScoreColor(score) {
   if (!score || score <= 0) return null;
@@ -74,6 +96,38 @@ function buildAppUrl(subPath = "") {
   return cleanSub ? `${base || ""}/${cleanSub}` : `${base || ""}/`;
 }
 
+function slugifyUsername(name) {
+  return encodeURIComponent(String(name || "").trim().replace(/\s+/g, "-"));
+}
+
+function parseRouteFromLocation() {
+  const base = getBasePath();
+  let relPath = window.location.pathname || "/";
+  if (base && relPath.toLowerCase().startsWith(base.toLowerCase())) {
+    relPath = relPath.slice(base.length);
+  }
+  const segments = relPath.split("/").filter(Boolean).map(seg => decodeURIComponent(seg));
+  const reserved = new Set(["index.html", "404.html", "profile", "u"]);
+
+  if (segments.length >= 2 && segments[1].toLowerCase() === "settings") {
+    if (segments[0] && !reserved.has(segments[0].toLowerCase())) {
+      return { view: "settings", slug: segments[0] };
+    }
+  }
+
+  if (segments.length === 1 && !reserved.has(segments[0].toLowerCase())) {
+    return { view: "profile", slug: segments[0] };
+  }
+
+  return { view: "home", slug: null };
+}
+
+function showSection(sectionId) {
+  ["welcomeView", "mediaView", "profileView", "settingsView"].forEach(id => {
+    document.getElementById(id)?.classList.toggle("hidden", id !== sectionId);
+  });
+}
+
 function getProfileSlugFromLocation() {
   const base = getBasePath();
   let relPath = window.location.pathname || "/";
@@ -89,16 +143,6 @@ function getProfileSlugFromLocation() {
     }
   }
   return null;
-}
-
-function slugifyUsername(name) {
-  return encodeURIComponent(String(name || "").trim().replace(/\s+/g, "-"));
-}
-
-function showSection(sectionId) {
-  ["welcomeView", "mediaView", "profileView"].forEach(id => {
-    document.getElementById(id)?.classList.toggle("hidden", id !== sectionId);
-  });
 }
 
 async function navigateToProfile(slugOrUsername, pushHistory = true) {
@@ -117,6 +161,22 @@ async function navigateToProfile(slugOrUsername, pushHistory = true) {
   await renderProfilePage(cleanSlug);
 }
 
+async function navigateToSettings(slugOrUsername, pushHistory = true) {
+  const cleanSlug = decodeURIComponent(String(slugOrUsername || "").trim());
+  if (!cleanSlug) return;
+
+  activeProfileSlug = cleanSlug;
+  if (pushHistory) {
+    const targetUrl = buildAppUrl(`${slugifyUsername(cleanSlug)}/settings`);
+    if (window.location.pathname !== targetUrl) {
+      window.history.pushState({ view: "settings", slug: cleanSlug }, "", targetUrl);
+    }
+  }
+
+  showSection("settingsView");
+  await renderSettingsPage(cleanSlug);
+}
+
 function navigateToHome(pushHistory = true) {
   activeProfileSlug = null;
   if (pushHistory) {
@@ -128,16 +188,27 @@ function navigateToHome(pushHistory = true) {
   showSection("welcomeView");
 }
 
-window.addEventListener("popstate", async () => {
-  const slug = getProfileSlugFromLocation();
-  if (slug) {
-    activeProfileSlug = slug;
-    showSection("profileView");
-    await renderProfilePage(slug);
-  } else {
-    activeProfileSlug = null;
-    showSection("welcomeView");
+async function applyRoute(route) {
+  if (route.view === "settings" && route.slug) {
+    activeProfileSlug = route.slug;
+    showSection("settingsView");
+    await renderSettingsPage(route.slug);
+    return;
   }
+
+  if (route.view === "profile" && route.slug) {
+    activeProfileSlug = route.slug;
+    showSection("profileView");
+    await renderProfilePage(route.slug);
+    return;
+  }
+
+  activeProfileSlug = null;
+  showSection("welcomeView");
+}
+
+window.addEventListener("popstate", async () => {
+  await applyRoute(parseRouteFromLocation());
 });
 
 function getAppSettings() {
