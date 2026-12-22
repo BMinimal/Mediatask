@@ -2,10 +2,10 @@ let settingsDeps = {
   getSbClient: () => null,
   getCurrentUser: () => null,
   getUserProfileData: () => null,
-  setUserProfileData: (_data) => {},
-  resolveProfileBySlug: async (_slug) => null,
+  setUserProfileData: _data => {},
+  resolveProfileBySlug: async _slug => null,
   navigateToProfile: async (_slug, _pushHistory) => {},
-  onUpdateCommentsFriendsOnly: async (_enabled) => {},
+  onUpdateCommentsFriendsOnly: async _enabled => {},
   onSignOut: async () => {}
 };
 
@@ -24,7 +24,7 @@ export function initSettingsModule(options = {}) {
 }
 
 export async function renderSettingsPage(slug) {
-  const containerEl = document.getElementById("settingsPageView");
+  const containerEl = document.getElementById("settingsView");
   const titleEl = document.getElementById("settingsPageUsername");
   const friendsOnlyToggle = document.getElementById("settingsCommentsFriendsOnlyToggle");
   const statusEl = document.getElementById("settingsAccessStatus");
