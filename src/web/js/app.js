@@ -853,6 +853,21 @@ initSettingsModule({
   resolveProfileBySlug,
   navigateToProfile,
   onUpdateCommentsFriendsOnly: updateCommentsFriendsOnly,
+  onOpenEditProfile: () => openProfileEditModal(),
+  onChangeCompactOverview: checked => {
+    const next = { ...getAppSettings(), compactOverviews: checked };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    document.body.classList.toggle("compact-overviews", checked);
+  },
+  onChangeDefaultSource: source => {
+    const next = { ...getAppSettings(), defaultSource: source };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    setMode(source);
+  },
+  onDeactivateAccount: async () => {
+    if (sbClient) await sbClient.auth.signOut();
+    navigateToHome(true);
+  },
   onSignOut: async () => {
     if (sbClient) await sbClient.auth.signOut();
     navigateToHome(true);
