@@ -314,20 +314,145 @@
       </div>
     </section>
 
-    <section id="settingsView" class="hidden">
-      <div class="settings-header">
-        <h2 id="settingsPageUsername">Settings</h2>
-        <button type="button" id="backFromSettingsBtn" class="btn btn-secondary">Back to Profile</button>
-      </div>
-      <p id="settingsAccessStatus" class="settings-status"></p>
-      <div class="settings-card">
-        <label class="settings-row">
-          <span>Only allow friends to comment on my profile</span>
-          <input type="checkbox" id="settingsCommentsFriendsOnlyToggle" />
-        </label>
-        <div class="settings-row">
-          <button type="button" id="settingsSignOutBtn" class="btn btn-secondary">Sign Out</button>
-        </div>
+    <section id="settingsView" class="settings-view hidden">
+      <div class="settings-layout">
+        <aside class="settings-sidebar" aria-label="Settings navigation">
+          <div class="settings-nav-group">
+            <button
+              type="button"
+              class="settings-nav-toggle"
+              data-group="account"
+              aria-expanded="true"
+            >
+              <span>Account</span>
+              <span class="settings-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="settings-nav-sub" data-group-panel="account">
+              <button type="button" class="settings-sub-item active" data-section="account-profile">
+                Profile Details
+              </button>
+              <button type="button" class="settings-sub-item" data-section="account-privacy">
+                Privacy
+              </button>
+            </div>
+          </div>
+    
+          <hr class="settings-divider" />
+    
+          <div class="settings-nav-group">
+            <button
+              type="button"
+              class="settings-nav-toggle"
+              data-group="interface"
+              aria-expanded="false"
+            >
+              <span>Interface</span>
+              <span class="settings-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="settings-nav-sub hidden" data-group-panel="interface">
+              <button type="button" class="settings-sub-item" data-section="interface-display">
+                Display
+              </button>
+            </div>
+          </div>
+    
+          <hr class="settings-divider" />
+    
+          <div class="settings-nav-group">
+            <button
+              type="button"
+              class="settings-nav-toggle"
+              data-group="preferences"
+              aria-expanded="false"
+            >
+              <span>Preferences</span>
+              <span class="settings-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="settings-nav-sub hidden" data-group-panel="preferences">
+              <button type="button" class="settings-sub-item" data-section="preferences-ratings">
+                Ratings & Sources
+              </button>
+            </div>
+          </div>
+    
+          <hr class="settings-divider" />
+    
+          <div class="settings-nav-actions">
+            <button type="button" id="settingsDeactivateBtn" class="settings-action-btn is-danger">
+              Deactivate Account
+            </button>
+            <button type="button" id="settingsSignOutBtn" class="settings-action-btn">
+              Log Out
+            </button>
+          </div>
+        </aside>
+    
+        <main class="settings-panel">
+          <div class="settings-panel-header">
+            <div>
+              <h2 id="settingsPageTitle">Account</h2>
+              <p id="settingsPageSubtitle" class="settings-subtitle"></p>
+            </div>
+            <button type="button" id="backFromSettingsBtn" class="btn btn-secondary">
+              Back to Profile
+            </button>
+          </div>
+    
+          <p id="settingsAccessStatus" class="settings-status"></p>
+    
+          <div class="settings-section" data-section-panel="account-profile">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Username</div>
+                <div id="settingsUsernamePreview" class="settings-hint"></div>
+              </div>
+              <button type="button" id="settingsOpenEditProfileBtn" class="btn btn-secondary">
+                Edit Profile
+              </button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Email</div>
+                <div id="settingsEmailPreview" class="settings-hint"></div>
+              </div>
+            </div>
+          </div>
+    
+          <div class="settings-section hidden" data-section-panel="account-privacy">
+            <label class="settings-row settings-row-toggle">
+              <div>
+                <div class="settings-label">Friends-only profile comments</div>
+                <div class="settings-hint">Only accepted friends can post comments on your profile.</div>
+              </div>
+              <input type="checkbox" id="settingsCommentsFriendsOnlyToggle" />
+            </label>
+          </div>
+    
+          <div class="settings-section hidden" data-section-panel="interface-display">
+            <label class="settings-row settings-row-toggle">
+              <div>
+                <div class="settings-label">Compact overviews</div>
+                <div class="settings-hint">Shorten descriptions across media cards and lists.</div>
+              </div>
+              <input type="checkbox" id="settingsCompactOverviewToggle" />
+            </label>
+          </div>
+    
+          <div class="settings-section hidden" data-section-panel="preferences-ratings">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Default rating source</div>
+                <div class="settings-hint">Choose which scores show first on heatmaps.</div>
+              </div>
+              <select id="settingsDefaultSourceSelect" class="settings-select">
+                <option value="tmdb">TMDB</option>
+                <option value="imdb">IMDb</option>
+                <option value="sg">SG</option>
+                <option value="user">Your Ratings</option>
+              </select>
+            </div>
+          </div>
+        </main>
       </div>
     </section>
   </main>
