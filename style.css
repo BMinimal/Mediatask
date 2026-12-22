@@ -1456,6 +1456,200 @@ body.compact-overviews .ep-row-overview {
   background: rgba(239, 68, 68, 0.14);
 }
 
+/* settings view */
+.settings-view {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.settings-sidebar,
+.settings-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.settings-sidebar {
+  padding: 0.75rem;
+}
+
+.settings-nav-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.65rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 700;
+  transition: background 140ms ease;
+}
+
+.settings-nav-toggle:hover {
+  background: var(--bg-elevated);
+}
+
+.settings-chevron {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  transition: transform 150ms ease;
+}
+
+.settings-nav-toggle[aria-expanded="false"] .settings-chevron {
+  transform: rotate(-90deg);
+}
+
+.settings-nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.2rem 0 0.45rem 0.65rem;
+}
+
+.settings-sub-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.65rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.settings-sub-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.settings-sub-item.active {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+.settings-divider {
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0.4rem 0.35rem;
+}
+
+.settings-nav-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-top: 0.2rem;
+}
+
+.settings-action-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 140ms ease;
+}
+
+.settings-action-btn:hover {
+  background: var(--bg-elevated);
+}
+
+.settings-action-btn.is-danger {
+  color: #f87171;
+}
+
+.settings-action-btn.is-danger:hover {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.settings-panel {
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  min-height: 440px;
+}
+
+.settings-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-panel-header h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  line-height: 1.2;
+}
+
+.settings-subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.settings-status {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  color: var(--danger-text);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row-toggle {
+  cursor: pointer;
+}
+
+.settings-label {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-hint {
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.settings-select {
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
 .modal {
   position: fixed;
   inset: 0;
@@ -1704,6 +1898,10 @@ body.compact-overviews .ep-row-overview {
     order: 3;
     flex: 1 1 100%;
     max-width: none;
+  }
+
+  .settings-layout {
+    grid-template-columns: 1fr;
   }
 
   .profile-identity-row {
