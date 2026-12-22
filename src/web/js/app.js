@@ -878,21 +878,24 @@ initNotifications();
 initShellListeners();
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const rawRedirect = sessionStorage.getItem(REDIRECT_STORAGE_KEY);
   consumeRedirectUrlIfPresent();
   applyAppSettings();
   viewMode = getAppSettings().defaultSource || "tmdb";
   await initAuth();
-  loadHomeRows();
 
   const route = parseRouteFromLocation();
-  console.log("[Router refresh]", {
-    rawRedirect,
-    pathname: window.location.pathname,
-    route,
-    hasUser: Boolean(currentUser),
-    hasSettingsEl: Boolean(document.getElementById("settingsView"))
-  });
+  if (route.view === "settings" && route.slug) {
+    activeProfileSlug = route.slug;
+    showSection("settingsView");
+    await renderSettingsPage(route.slug);
+  } else if (route.view === "profile" && route.slug) {
+    activeProfileSlug = route.slug;
+    showSection("profileView");
+    await renderProfilePage(route.slug);
+  } else {
+    activeProfileSlug = null;
+    showSection("welcomeView");
+  }
 
-  await applyRoute(route);
+  await loadHomeRows();
 });
