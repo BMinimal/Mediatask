@@ -101,12 +101,9 @@ export async function renderSettingsPage(slug) {
   const isOwner = Boolean(currentUser && targetProfile && currentUser.id === targetProfile.id);
 
   if (!isOwner) {
-    if (statusEl) {
-      statusEl.textContent = "You can only manage settings for your own signed-in account.";
-    }
-    await settingsDeps.navigateToProfile(slug, false);
-    return;
-  }
+  await settingsDeps.navigateToProfile(slug, false);
+  return;
+}
 
   const profileData = settingsDeps.getUserProfileData() || targetProfile;
   const displayName = profileData.username || slug;
