@@ -6,6 +6,23 @@
   <title>Redirecting...</title>
   <script>
     (function () {
+      var path = window.location.pathname || "/";
+      var lower = path.toLowerCase();
+      var baseHref =
+        lower === "/mediatask" || lower.startsWith("/mediatask/")
+          ? "/Mediatask/"
+          : "./";
+      var baseEl = document.querySelector("base");
+      if (!baseEl) {
+        baseEl = document.createElement("base");
+        document.head.prepend(baseEl);
+      }
+      baseEl.setAttribute("href", baseHref);
+    })();
+  </script>
+  
+  <script>
+    (function () {
       var l = window.location;
       var path = l.pathname || "/";
       var lower = path.toLowerCase();
