@@ -878,10 +878,21 @@ initNotifications();
 initShellListeners();
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const rawRedirect = sessionStorage.getItem(REDIRECT_STORAGE_KEY);
   consumeRedirectUrlIfPresent();
   applyAppSettings();
   viewMode = getAppSettings().defaultSource || "tmdb";
   await initAuth();
   loadHomeRows();
-  await applyRoute(parseRouteFromLocation());
+
+  const route = parseRouteFromLocation();
+  console.log("[Router refresh]", {
+    rawRedirect,
+    pathname: window.location.pathname,
+    route,
+    hasUser: Boolean(currentUser),
+    hasSettingsEl: Boolean(document.getElementById("settingsView"))
+  });
+
+  await applyRoute(route);
 });
