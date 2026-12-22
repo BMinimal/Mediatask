@@ -313,6 +313,23 @@
         </div>
       </div>
     </section>
+
+    <section id="settingsView" class="hidden">
+      <div class="settings-header">
+        <h2 id="settingsPageUsername">Settings</h2>
+        <button type="button" id="backFromSettingsBtn" class="btn btn-secondary">Back to Profile</button>
+      </div>
+      <p id="settingsAccessStatus" class="settings-status"></p>
+      <div class="settings-card">
+        <label class="settings-row">
+          <span>Only allow friends to comment on my profile</span>
+          <input type="checkbox" id="settingsCommentsFriendsOnlyToggle" />
+        </label>
+        <div class="settings-row">
+          <button type="button" id="settingsSignOutBtn" class="btn btn-secondary">Sign Out</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="rateModal" class="modal hidden">
