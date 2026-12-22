@@ -843,21 +843,30 @@ initSocialModule({
   }
 });
 
+initSettingsModule({
+  getSbClient: () => sbClient,
+  getCurrentUser: () => currentUser,
+  getUserProfileData: () => userProfileData,
+  setUserProfileData: nextData => {
+    userProfileData = nextData;
+  },
+  resolveProfileBySlug,
+  navigateToProfile,
+  onUpdateCommentsFriendsOnly: updateCommentsFriendsOnly,
+  onSignOut: async () => {
+    if (sbClient) await sbClient.auth.signOut();
+    navigateToHome(true);
+  }
+});
+
 initNotifications();
 initShellListeners();
 
 document.addEventListener("DOMContentLoaded", async () => {
+  consumeRedirectUrlIfPresent();
   applyAppSettings();
   viewMode = getAppSettings().defaultSource || "tmdb";
   await initAuth();
   loadHomeRows();
-
-  const initialSlug = getProfileSlugFromLocation();
-  if (initialSlug) {
-    activeProfileSlug = initialSlug;
-    showSection("profileView");
-    await renderProfilePage(initialSlug);
-  } else {
-    showSection("welcomeView");
-  }
+  await applyRoute(parseRouteFromLocation());
 });
