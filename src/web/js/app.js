@@ -542,10 +542,29 @@ function initShellListeners() {
     await openSocialModal("friends");
   });
 
-  document.getElementById("menuSettingsBtn")?.addEventListener("click", () => {
+  document.getElementById("backFromSettingsBtn")?.addEventListener("click", async () => {
+    const slug =
+      activeProfileSlug ||
+      userProfileData?.username ||
+      (currentUser?.email ? currentUser.email.split("@")[0] : null);
+    if (slug) {
+      await navigateToProfile(slug, true);
+    } else {
+      navigateToHome(true);
+    }
+  });
+
+  document.getElementById("menuSettingsBtn")?.addEventListener("click", async () => {
     closeProfileDropdown();
-    applyAppSettings();
-    settingsModal?.classList.remove("hidden");
+    const slug =
+      userProfileData?.username ||
+      (currentUser?.email ? currentUser.email.split("@")[0] : null) ||
+      currentUser?.id;
+    if (slug) {
+      await navigateToSettings(slug, true);
+    } else {
+      document.getElementById("openSignInBtn")?.click();
+    }
   });
 
   document.getElementById("closeProfileModalBtn")?.addEventListener("click", () => {
