@@ -4,6 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mediatask</title>
+
+  <script>
+    (function () {
+      var path = window.location.pathname || "/";
+      var lower = path.toLowerCase();
+      var baseHref =
+        lower === "/mediatask" || lower.startsWith("/mediatask/")
+          ? "/Mediatask/"
+          : "./";
+      var baseEl = document.querySelector("base");
+      if (!baseEl) {
+        baseEl = document.createElement("base");
+        document.head.prepend(baseEl);
+      }
+      baseEl.setAttribute("href", baseHref);
+    })();
+  </script>
+  
   <link rel="stylesheet" href="style.css?v=40" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
