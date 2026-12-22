@@ -8,8 +8,9 @@
     (function () {
       var l = window.location;
       var path = l.pathname || "/";
+      var lower = path.toLowerCase();
       var basePath =
-        path === "/Mediatask" || path.startsWith("/Mediatask/")
+        lower === "/mediatask" || lower.startsWith("/mediatask/")
           ? "/Mediatask/"
           : "/";
 
