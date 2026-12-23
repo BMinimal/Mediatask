@@ -144,6 +144,7 @@ export async function renderSettingsPage(slug) {
     const appSettings = JSON.parse(localStorage.getItem("mediatask_settings") || "{}");
     if (compactToggle) compactToggle.checked = Boolean(appSettings.compactOverviews);
     if (sourceSelect && appSettings.defaultSource) sourceSelect.value = appSettings.defaultSource;
+    syncThemeToggleUI(appSettings.theme === "light" ? "light" : "dark");
   } catch (_e) {}
 
   setActiveSection("account-profile");
