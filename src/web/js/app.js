@@ -34,6 +34,7 @@ import {
 
 const SETTINGS_STORAGE_KEY = "mediatask_settings";
 const REDIRECT_STORAGE_KEY = "mediatask_redirect";
+const VIEWED_HISTORY_KEY = "mediatask_viewed_history";
 
 let sbClient = null;
 if (window.SUPABASE_CONFIG?.URL && window.SUPABASE_CONFIG?.ANON_KEY) {
@@ -76,7 +77,7 @@ function getScoreColor(score) {
 
 function getBasePath() {
   const pathname = window.location.pathname || "/";
-  if (pathname === "/Mediatask" || pathname.startsWith("/Mediatask/")) {
+  if (pathname.toLowerCase() === "/mediatask" || pathname.toLowerCase().startsWith("/mediatask/")) {
     return "/Mediatask";
   }
   const scriptEl = document.querySelector('script[src*="app.js"]');
@@ -128,23 +129,6 @@ function showSection(sectionId) {
   });
 }
 
-function getProfileSlugFromLocation() {
-  const base = getBasePath();
-  let relPath = window.location.pathname || "/";
-  if (base && relPath.startsWith(base)) {
-    relPath = relPath.slice(base.length);
-  }
-  const segments = relPath.split("/").filter(Boolean);
-  if (segments.length === 1) {
-    const reserved = new Set(["index.html", "404.html", "profile", "u"]);
-    const candidate = decodeURIComponent(segments[0]);
-    if (!reserved.has(candidate.toLowerCase())) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
 async function navigateToProfile(slugOrUsername, pushHistory = true) {
   const cleanSlug = decodeURIComponent(String(slugOrUsername || "").trim());
   if (!cleanSlug) return;
@@ -185,6 +169,7 @@ function navigateToHome(pushHistory = true) {
       window.history.pushState({ view: "home" }, "", homeUrl);
     }
   }
+  renderRecentlyViewedRow();
   showSection("welcomeView");
 }
 
@@ -204,12 +189,85 @@ async function applyRoute(route) {
   }
 
   activeProfileSlug = null;
+  renderRecentlyViewedRow();
   showSection("welcomeView");
 }
 
 window.addEventListener("popstate", async () => {
   await applyRoute(parseRouteFromLocation());
 });
+
+function getViewedHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(VIEWED_HISTORY_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function renderRecentlyViewedRow() {
+  const sectionEl = document.getElementById("recentlyViewedSection");
+  const rowEl = document.getElementById("recentlyViewedRow");
+  if (!sectionEl || !rowEl) return;
+
+  const history = getViewedHistory();
+  if (!history.length) {
+    sectionEl.classList.add("hidden");
+    rowEl.innerHTML = "";
+    return;
+  }
+
+  sectionEl.classList.remove("hidden");
+  rowEl.innerHTML = "";
+
+  history.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "poster-card";
+
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "poster-img-wrap";
+
+    if (item.posterPath) {
+      const img = document.createElement("img");
+      img.src = item.posterPath.startsWith("http")
+        ? item.posterPath
+        : `https://image.tmdb.org/t/p/w342${item.posterPath}`;
+      img.alt = item.title || "Viewed title";
+      img.loading = "lazy";
+      imgWrap.appendChild(img);
+    }
+
+    const scoreColor = getScoreColor(item.score);
+    if (scoreColor && item.score > 0) {
+      const badge = document.createElement("span");
+      badge.className = "poster-badge";
+      badge.style.backgroundColor = scoreColor;
+      badge.textContent = Number(item.score).toFixed(1);
+      imgWrap.appendChild(badge);
+    }
+
+    const info = document.createElement("div");
+    info.className = "poster-info";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "poster-title";
+    titleEl.textContent = item.title || "Untitled";
+
+    const subEl = document.createElement("div");
+    subEl.className = "poster-year";
+    subEl.textContent = item.subtitle || "";
+
+    info.append(titleEl, subEl);
+    card.append(imgWrap, info);
+
+    card.addEventListener("click", () => {
+      loadMedia(item.mediaType, item.id);
+    });
+
+    rowEl.appendChild(card);
+  });
+}
 
 function getAppSettings() {
   try {
@@ -220,14 +278,12 @@ function getAppSettings() {
 }
 
 function applyAppSettings() {
-  
   const settings = getAppSettings();
   const compactToggle = document.getElementById("compactOverviewToggle");
   const defaultSourceSelect = document.getElementById("defaultSourceSelect");
   const commentsFriendsOnlySetting = document.getElementById("commentsFriendsOnlySetting");
-  const isLight = settings.theme === "light";
-  
-  document.body.classList.toggle("light-mode", isLight);
+
+  document.body.classList.toggle("light-mode", settings.theme === "light");
   document.body.classList.toggle("compact-overviews", Boolean(settings.compactOverviews));
   if (compactToggle) compactToggle.checked = Boolean(settings.compactOverviews);
   if (defaultSourceSelect && settings.defaultSource) {
@@ -490,6 +546,18 @@ function initShellListeners() {
   document.getElementById("homeBtn")?.addEventListener("click", () => navigateToHome(true));
   document.getElementById("backFromProfileBtn")?.addEventListener("click", () => navigateToHome(true));
 
+  document.getElementById("backFromSettingsBtn")?.addEventListener("click", async () => {
+    const slug =
+      activeProfileSlug ||
+      userProfileData?.username ||
+      (currentUser?.email ? currentUser.email.split("@")[0] : null);
+    if (slug) {
+      await navigateToProfile(slug, true);
+    } else {
+      navigateToHome(true);
+    }
+  });
+
   document.getElementById("modeTmdb")?.addEventListener("click", () => setMode("tmdb"));
   document.getElementById("modeImdb")?.addEventListener("click", () => setMode("imdb"));
   document.getElementById("modeSg")?.addEventListener("click", () => setMode("sg"));
@@ -543,18 +611,6 @@ function initShellListeners() {
   document.getElementById("menuFriendsBtn")?.addEventListener("click", async () => {
     closeProfileDropdown();
     await openSocialModal("friends");
-  });
-
-  document.getElementById("backFromSettingsBtn")?.addEventListener("click", async () => {
-    const slug =
-      activeProfileSlug ||
-      userProfileData?.username ||
-      (currentUser?.email ? currentUser.email.split("@")[0] : null);
-    if (slug) {
-      await navigateToProfile(slug, true);
-    } else {
-      navigateToHome(true);
-    }
   });
 
   document.getElementById("menuSettingsBtn")?.addEventListener("click", async () => {
@@ -857,11 +913,6 @@ initSettingsModule({
   navigateToProfile,
   onUpdateCommentsFriendsOnly: updateCommentsFriendsOnly,
   onOpenEditProfile: () => openProfileEditModal(),
-  onChangeTheme: theme => {
-    const next = { ...getAppSettings(), theme };
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
-    document.body.classList.toggle("light-mode", theme === "light");
-  },
   onChangeCompactOverview: checked => {
     const next = { ...getAppSettings(), compactOverviews: checked };
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
@@ -871,6 +922,11 @@ initSettingsModule({
     const next = { ...getAppSettings(), defaultSource: source };
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
     setMode(source);
+  },
+  onChangeTheme: theme => {
+    const next = { ...getAppSettings(), theme };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    document.body.classList.toggle("light-mode", theme === "light");
   },
   onDeactivateAccount: async () => {
     if (sbClient) await sbClient.auth.signOut();
@@ -891,19 +947,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   viewMode = getAppSettings().defaultSource || "tmdb";
   await initAuth();
 
-  const route = parseRouteFromLocation();
-  if (route.view === "settings" && route.slug) {
-    activeProfileSlug = route.slug;
-    showSection("settingsView");
-    await renderSettingsPage(route.slug);
-  } else if (route.view === "profile" && route.slug) {
-    activeProfileSlug = route.slug;
-    showSection("profileView");
-    await renderProfilePage(route.slug);
-  } else {
-    activeProfileSlug = null;
-    showSection("welcomeView");
-  }
-
+  await applyRoute(parseRouteFromLocation());
   await loadHomeRows();
 });
