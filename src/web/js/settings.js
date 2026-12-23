@@ -14,6 +14,7 @@ let settingsDeps = {
   navigateToProfile: async (_slug, _pushHistory) => {},
   onUpdateCommentsFriendsOnly: async _enabled => {},
   onOpenEditProfile: () => {},
+  onChangeTheme: _theme => {},
   onChangeDefaultSource: _source => {},
   onChangeCompactOverview: _enabled => {},
   onDeactivateAccount: async () => {},
@@ -95,6 +96,13 @@ export function initSettingsModule(options = {}) {
     if (confirmed) {
       await settingsDeps.onDeactivateAccount();
     }
+  });
+
+  document.getElementById("settingsThemeToggleBtn")?.addEventListener("click", () => {
+    const isCurrentlyLight = document.body.classList.contains("light-mode");
+    const nextTheme = isCurrentlyLight ? "dark" : "light";
+    syncThemeToggleUI(nextTheme);
+    settingsDeps.onChangeTheme(nextTheme);
   });
 
   document.getElementById("settingsSignOutBtn")?.addEventListener("click", async () => {
