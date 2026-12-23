@@ -7,7 +7,7 @@ import {
   renderHeatmap,
   resolveRatingCardDisplay,
   setCloudRatings
-} from "./media.js?v=1";
+} from "./media.js?v=2";
 
 import {
   MAX_BIO_LENGTH,
