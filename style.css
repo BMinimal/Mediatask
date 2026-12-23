@@ -1,13 +1,13 @@
 :root {
-  --bg-page: #0c0f16;
-  --bg-surface: #141923;
-  --bg-elevated: #1c2331;
-  --bg-elevated-hover: #273043;
-  --bg-input: #10141d;
+  --bg-page: #0a0a0a;
+  --bg-surface: #121212;
+  --bg-elevated: #1c1c1c;
+  --bg-elevated-hover: #262626;
+  --bg-input: #0e0e0e;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text-primary: #f3f4f6;
-  --text-secondary: #9ca3af;
+  --text-secondary: #a1a1aa;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
   --danger-text: #fca5a5;
@@ -121,7 +121,7 @@ button {
   justify-content: space-between;
   gap: 1.25rem;
   padding: 0.85rem clamp(1.25rem, 3.5vw, 3rem);
-  background: rgba(12, 15, 22, 0.9);
+  background: rgba(10, 10, 10, 0.9);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -542,7 +542,7 @@ button {
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 800;
-  color: #090d14;
+  color: #0a0a0a;
 }
 
 .poster-info {
@@ -683,7 +683,7 @@ button {
 }
 
 .season-heading-select:hover {
-  background-color: #232c3d;
+  background-color: #242424;
   border-color: rgba(255, 255, 255, 0.26);
 }
 
@@ -733,7 +733,7 @@ button {
 .ep-row:focus-visible {
   transform: translateY(-1px);
   border-color: var(--border-strong);
-  background: #222a3b;
+  background: #242424;
   outline: none;
 }
 
@@ -771,7 +771,7 @@ button {
   border-radius: 5px;
   font-size: 0.72rem;
   font-weight: 700;
-  background: rgba(12, 15, 22, 0.82);
+  background: rgba(10, 10, 10, 0.82);
   color: var(--text-primary);
 }
 
@@ -934,7 +934,7 @@ body.compact-overviews .ep-row-overview {
 .banner-hover-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(9, 13, 20, 0.52);
+  background: rgba(0, 0, 0, 0.55);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease;
@@ -964,7 +964,7 @@ body.compact-overviews .ep-row-overview {
   height: 46px;
   padding: 0;
   border-radius: 999px;
-  background: rgba(20, 25, 35, 0.9);
+  background: rgba(24, 24, 24, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.24);
   opacity: 0;
   pointer-events: auto;
@@ -977,7 +977,7 @@ body.compact-overviews .ep-row-overview {
 }
 
 .banner-hover-btn:hover {
-  background: rgba(30, 38, 52, 0.96);
+  background: rgba(38, 38, 38, 0.96);
   transform: translate(-50%, -50%) scale(1.05);
 }
 
@@ -1001,7 +1001,7 @@ body.compact-overviews .ep-row-overview {
   height: 38px;
   padding: 0;
   border-radius: 999px;
-  background: rgba(20, 25, 35, 0.9);
+  background: rgba(24, 24, 24, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.24);
   opacity: 0;
   pointer-events: auto;
@@ -1015,7 +1015,7 @@ body.compact-overviews .ep-row-overview {
 }
 
 .banner-resize-btn:hover {
-  background: rgba(30, 38, 52, 0.96);
+  background: rgba(38, 38, 38, 0.96);
   transform: scale(1.05);
 }
 
@@ -1036,7 +1036,7 @@ body.compact-overviews .ep-row-overview {
   width: min(270px, calc(100% - 1.5rem));
   padding: 0.75rem;
   border-radius: var(--radius-md);
-  background: rgba(12, 15, 22, 0.95);
+  background: rgba(14, 14, 14, 0.95);
   border: 1px solid var(--border-strong);
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(8px);
@@ -1111,7 +1111,7 @@ body.compact-overviews .ep-row-overview {
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
-  background: rgba(9, 13, 20, 0.78);
+  background: rgba(10, 10, 10, 0.8);
   backdrop-filter: blur(4px);
 }
 
@@ -1271,7 +1271,7 @@ body.compact-overviews .ep-row-overview {
 
 .profile-rating-item[data-open-type]:hover {
   border-color: var(--border-strong);
-  background: #222a3b;
+  background: #242424;
 }
 
 .profile-rating-title {
@@ -1314,7 +1314,7 @@ body.compact-overviews .ep-row-overview {
   gap: 0.45rem;
   margin-bottom: 1rem;
   padding: 0.65rem 0.75rem;
-  background: rgba(16, 20, 29, 0.75);
+  background: rgba(18, 18, 18, 0.85);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
 }
