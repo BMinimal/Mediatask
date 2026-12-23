@@ -220,11 +220,14 @@ function getAppSettings() {
 }
 
 function applyAppSettings() {
+  
   const settings = getAppSettings();
   const compactToggle = document.getElementById("compactOverviewToggle");
   const defaultSourceSelect = document.getElementById("defaultSourceSelect");
   const commentsFriendsOnlySetting = document.getElementById("commentsFriendsOnlySetting");
-
+  const isLight = settings.theme === "light";
+  
+  document.body.classList.toggle("light-mode", isLight);
   document.body.classList.toggle("compact-overviews", Boolean(settings.compactOverviews));
   if (compactToggle) compactToggle.checked = Boolean(settings.compactOverviews);
   if (defaultSourceSelect && settings.defaultSource) {
@@ -854,6 +857,11 @@ initSettingsModule({
   navigateToProfile,
   onUpdateCommentsFriendsOnly: updateCommentsFriendsOnly,
   onOpenEditProfile: () => openProfileEditModal(),
+  onChangeTheme: theme => {
+    const next = { ...getAppSettings(), theme };
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    document.body.classList.toggle("light-mode", theme === "light");
+  },
   onChangeCompactOverview: checked => {
     const next = { ...getAppSettings(), compactOverviews: checked };
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
