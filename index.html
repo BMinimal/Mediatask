@@ -22,7 +22,7 @@
     })();
   </script>
   
-  <link rel="stylesheet" href="style.css?v=42" />
+  <link rel="stylesheet" href="style.css?v=43" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -283,6 +283,164 @@
               </div>
           
               <p id="profilePageBio" class="profile-bio hidden"></p>
+            </div>
+
+            <div class="profile-tabs-wrap">
+              <div class="profile-tabs" role="tablist" aria-label="Profile sections">
+                <button
+                  type="button"
+                  id="profileTabRatings"
+                  class="tab-btn is-active"
+                  role="tab"
+                  aria-selected="true"
+                  data-profile-tab="ratings"
+                >
+                  <span class="tab-label">Ratings</span>
+                </button>
+                <button
+                  type="button"
+                  id="profileTabCharts"
+                  class="tab-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-profile-tab="charts"
+                >
+                  <span class="tab-label">Charts</span>
+                </button>
+                <button
+                  type="button"
+                  id="profileTabWatchlist"
+                  class="tab-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-profile-tab="watchlist"
+                >
+                  <span class="tab-label">Watchlist</span>
+                </button>
+                <button
+                  type="button"
+                  id="profileTabPosters"
+                  class="tab-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-profile-tab="posters"
+                >
+                  <span class="tab-label">Posters</span>
+                </button>
+              </div>
+            </div>
+            
+            <div class="profile-tab-panels">
+              <section
+                id="profilePanelRatings"
+                class="profile-ratings-section profile-tab-panel"
+                role="tabpanel"
+                data-profile-panel="ratings"
+              >
+                <h2>Saved Ratings</h2>
+                <div id="profileRatingsList" class="profile-ratings-list">
+                  <p class="friends-empty">Loading ratings...</p>
+                </div>
+              </section>
+            
+              <section
+                id="profilePanelCharts"
+                class="profile-tab-section profile-tab-panel hidden"
+                role="tabpanel"
+                data-profile-panel="charts"
+              >
+                <h2>Show &amp; Anime Charts</h2>
+                <p class="profile-tab-subtext">
+                  Shows and anime with rated episodes generate a rating chart card you can open directly.
+                </p>
+                <div id="profileChartsList" class="profile-charts-grid">
+                  <p class="friends-empty">Rate an episode of a show or anime to generate a chart.</p>
+                </div>
+              </section>
+            
+              <section
+                id="profilePanelWatchlist"
+                class="profile-tab-section profile-tab-panel hidden"
+                role="tabpanel"
+                data-profile-panel="watchlist"
+              >
+                <div class="profile-tab-header-row">
+                  <div>
+                    <h2>Watchlist</h2>
+                    <p class="profile-tab-subtext">Pin shows, anime, or movies you plan to watch.</p>
+                  </div>
+                </div>
+            
+                <form id="watchlistPinForm" class="watchlist-pin-form hidden">
+                  <input
+                    type="text"
+                    id="watchlistTitleInput"
+                    placeholder="Title to pin (e.g. Dark, Frieren)..."
+                    maxlength="120"
+                  />
+                  <select id="watchlistTypeSelect" class="settings-select" aria-label="Media type">
+                    <option value="tv">Show</option>
+                    <option value="anime">Anime</option>
+                    <option value="movie">Movie</option>
+                  </select>
+                  <input
+                    type="text"
+                    id="watchlistTmdbIdInput"
+                    placeholder="TMDB ID (optional)"
+                    inputmode="numeric"
+                    class="watchlist-id-input"
+                  />
+                  <button type="submit" class="btn">Pin Title</button>
+                </form>
+            
+                <div id="profileWatchlistGrid" class="profile-watchlist-grid">
+                  <p class="friends-empty">No pinned titles yet.</p>
+                </div>
+              </section>
+            
+              <section
+                id="profilePanelPosters"
+                class="profile-tab-section profile-tab-panel hidden"
+                role="tabpanel"
+                data-profile-panel="posters"
+              >
+                <div class="profile-tab-header-row">
+                  <div>
+                    <h2>Posters</h2>
+                    <p class="profile-tab-subtext">Dedicated poster wall for shows, anime, and movies.</p>
+                  </div>
+                  <div class="poster-filter-pills" role="group" aria-label="Filter posters by category">
+                    <button type="button" class="toggle-btn active" data-poster-filter="all">All</button>
+                    <button type="button" class="toggle-btn" data-poster-filter="tv">Shows</button>
+                    <button type="button" class="toggle-btn" data-poster-filter="anime">Anime</button>
+                    <button type="button" class="toggle-btn" data-poster-filter="movie">Movies</button>
+                  </div>
+                </div>
+            
+                <form id="posterPinForm" class="poster-pin-form hidden">
+                  <input
+                    type="text"
+                    id="posterTitleInput"
+                    placeholder="Poster title..."
+                    maxlength="120"
+                  />
+                  <select id="posterCategorySelect" class="settings-select" aria-label="Poster category">
+                    <option value="tv">Show Poster</option>
+                    <option value="anime">Anime Poster</option>
+                    <option value="movie">Movie Poster</option>
+                  </select>
+                  <input
+                    type="url"
+                    id="posterImageUrlInput"
+                    placeholder="Poster image URL (https://...)"
+                  />
+                  <button type="submit" class="btn">Add Poster</button>
+                </form>
+            
+                <div id="profilePostersMasonry" class="profile-posters-masonry">
+                  <p class="friends-empty">No posters pinned yet.</p>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -674,6 +832,6 @@
       }
     })();
   </script>
-  <script type="module" src="src/web/js/app.js?v=30"></script>
+  <script type="module" src="src/web/js/app.js?v=31"></script>
 </body>
 </html>
