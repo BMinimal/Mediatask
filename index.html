@@ -22,7 +22,7 @@
     })();
   </script>
   
-  <link rel="stylesheet" href="style.css?v=41" />
+  <link rel="stylesheet" href="style.css?v=42" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="config.js"></script>
@@ -445,6 +445,37 @@
               <input type="checkbox" id="settingsCommentsFriendsOnlyToggle" />
             </label>
           </div>
+
+          <div class="settings-section hidden" data-section-panel="interface-display">
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Theme</div>
+                <div id="settingsThemeHint" class="settings-hint">Switch between dark mode and light mode.</div>
+              </div>
+              <button
+                type="button"
+                id="settingsThemeToggleBtn"
+                class="theme-toggle-btn"
+                aria-label="Toggle light and dark mode"
+                aria-pressed="false"
+              >
+                <img
+                  id="settingsThemeToggleImg"
+                  src="assets/dark-mode-toggle.png"
+                  alt="Dark mode"
+                  class="theme-toggle-icon"
+                />
+              </button>
+            </div>
+          
+            <label class="settings-row settings-row-toggle">
+              <div>
+                <div class="settings-label">Compact overviews</div>
+                <div class="settings-hint">Shorten descriptions across media cards and lists.</div>
+              </div>
+              <input type="checkbox" id="settingsCompactOverviewToggle" />
+            </label>
+          </div>
     
           <div class="settings-section hidden" data-section-panel="interface-display">
             <label class="settings-row settings-row-toggle">
@@ -648,6 +679,6 @@
       }
     })();
   </script>
-  <script type="module" src="src/web/js/app.js?v=28"></script>
+  <script type="module" src="src/web/js/app.js?v=29"></script>
 </body>
 </html>
