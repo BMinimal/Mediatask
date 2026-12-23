@@ -38,6 +38,24 @@ function setActiveSection(sectionId) {
 export function initSettingsModule(options = {}) {
   settingsDeps = { ...settingsDeps, ...options };
 
+  function syncThemeToggleUI(theme) {
+  const isLight = theme === "light";
+  const btn = document.getElementById("settingsThemeToggleBtn");
+  const img = document.getElementById("settingsThemeToggleImg");
+  const hint = document.getElementById("settingsThemeHint");
+
+  if (btn) btn.setAttribute("aria-pressed", String(isLight));
+    if (img) {
+      img.src = isLight ? "assets/light-mode-toggle.png" : "assets/dark-mode-toggle.png";
+      img.alt = isLight ? "Light mode" : "Dark mode";
+    }
+    if (hint) {
+      hint.textContent = isLight
+        ? "Currently using light mode."
+        : "Currently using dark mode.";
+    }
+  }
+
   document.querySelectorAll(".settings-nav-toggle").forEach(toggle => {
     toggle.addEventListener("click", () => {
       const group = toggle.dataset.group;
