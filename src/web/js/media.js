@@ -5,6 +5,8 @@ export const SERIES_GRAPH_LOGO_URL =
   "https://play-lh.googleusercontent.com/z-ruwRN5Uwq3B1m89aJ849XDMq05V0nIqaCXNo0kaSgSTBCK5ll0qLSx9Vf8zJQB3g5pFk1JwFUxmu8vuSkeJQ=w240-h480-rw";
 
 const mediaMetaCache = new Map();
+const VIEWED_HISTORY_KEY = "mediatask_viewed_history";
+const MAX_VIEWED_ITEMS = 20;
 
 let currentMedia = null;
 let activeRateKey = null;
@@ -233,6 +235,42 @@ function parseShowRatings(validSeasons, seasonsData, sgEpisodesRes, omdbSeasonsR
   return { sgMap, sgAttributionUrl, imdbMap, missingLookups };
 }
 
+export function recordViewedMedia(entry) {
+  if (!entry || !entry.id || !entry.mediaType) return;
+
+  const entryKey =
+    entry.seasonNumber != null && entry.episodeNumber != null
+      ? `${entry.mediaType}:${entry.id}:s${entry.seasonNumber}e${entry.episodeNumber}`
+      : `${entry.mediaType}:${entry.id}`;
+
+  let current = [];
+  try {
+    current = JSON.parse(localStorage.getItem(VIEWED_HISTORY_KEY) || "[]");
+    if (!Array.isArray(current)) current = [];
+  } catch (_e) {}
+
+  const next = [
+    {
+      key: entryKey,
+      id: entry.id,
+      mediaType: entry.mediaType,
+      title: entry.title || "Untitled",
+      subtitle:
+        entry.seasonNumber != null && entry.episodeNumber != null
+          ? `S${entry.seasonNumber} · E${entry.episodeNumber}${entry.episodeTitle ? ` — ${entry.episodeTitle}` : ""}`
+          : entry.year || "",
+      posterPath: entry.posterPath || null,
+      score: typeof entry.score === "number" ? entry.score : null,
+      viewedAt: Date.now()
+    },
+    ...current.filter(item => item.key !== entryKey)
+  ].slice(0, MAX_VIEWED_ITEMS);
+
+  try {
+    localStorage.setItem(VIEWED_HISTORY_KEY, JSON.stringify(next));
+  } catch (_e) {}
+}
+
 export async function loadMedia(type, id) {
   deps.onBeforeOpenMedia();
   deps.onShowSection("mediaView");
@@ -252,6 +290,15 @@ export async function loadMedia(type, id) {
 
   if (titleEl) titleEl.textContent = details.name || details.title || "";
   if (posterEl) posterEl.src = details.poster_path ? IMG_URL + details.poster_path : "";
+
+  recordViewedMedia({
+    id,
+    mediaType: type,
+    title: details.title || details.name,
+    year: (details.release_date || details.first_air_date || "").slice(0, 4),
+    posterPath: details.poster_path || null,
+    score: typeof details.vote_average === "number" ? details.vote_average : null
+  });
 
   if (type === "movie") {
     const year = (details.release_date || "").slice(0, 4);
@@ -480,6 +527,20 @@ export function renderHeatmap() {
     const sNum = Number(row.dataset.season);
     const eNum = Number(row.dataset.episode);
     const epObj = episodes.find(e => e.episode_number === eNum);
+
+    if (currentMedia?.type === "tv") {
+      recordViewedMedia({
+        id: currentMedia.id,
+        mediaType: "tv",
+        title: currentMedia.details?.name || currentMedia.details?.title || "Show",
+        seasonNumber: sNum,
+        episodeNumber: eNum,
+        episodeTitle: epObj?.name || "",
+        posterPath: epObj?.still_path || currentMedia.details?.poster_path || null,
+        score: typeof epObj?.vote_average === "number" ? epObj.vote_average : null
+      });
+    }
+
     openRateModal(row.dataset.key, `S${sNum}E${eNum} - ${epObj?.name || ""}`, epObj?.overview || "");
   };
 
