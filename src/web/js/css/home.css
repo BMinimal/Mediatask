@@ -1,0 +1,92 @@
+#welcomeView {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+#welcomeView h1 {
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  margin: 0 0 0.4rem;
+  letter-spacing: -0.02em;
+}
+
+#welcomeView > p {
+  color: var(--text-secondary);
+  margin: 0 0 2rem;
+  font-size: 1rem;
+}
+
+.home-section {
+  margin-bottom: 2.25rem;
+}
+
+.home-section h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.95rem;
+}
+
+.poster-row {
+  display: flex;
+  gap: 1.1rem;
+  overflow-x: auto;
+  padding-bottom: 0.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+.poster-card {
+  flex: 0 0 clamp(148px, 12.5vw, 185px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.poster-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-strong);
+}
+
+.poster-img-wrap {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: var(--bg-elevated);
+}
+
+.poster-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.poster-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 0.2rem 0.48rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0a0a0a;
+}
+
+.poster-info {
+  padding: 0.7rem 0.75rem;
+}
+
+.poster-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poster-year {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 0.2rem;
+}
